@@ -14,6 +14,7 @@ import {
 import {
   documentIdParamValidation,
   searchDocumentValidation,
+  queryDocumentBodyValidation,
 } from "../validations/rag.validation.js";
 
 const router = express.Router();

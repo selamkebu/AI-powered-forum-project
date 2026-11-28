@@ -52,7 +52,7 @@ export const getDocumentMetaController = async (req, res, next) => {
   try {
     const { documentId } = req.params;
 
-    const result = await getDocumentMetaService(documentId);
+    const result = await getDocumentMetaService(req.user.id, Number(documentId));
 
     res.status(StatusCodes.OK).json({
       success: true,
