@@ -158,6 +158,8 @@ export let answerFromRagChunksService = async (query, chunks) => {
     })),
     chunksUsed: chunks.map((chunk) => chunk.chunkId),
   };
+};
+
 /**
  * Embeds a single search query for cosine similarity retrieval.
  * Reuses embedTexts so dimensionality and L2 normalization match stored chunks.
