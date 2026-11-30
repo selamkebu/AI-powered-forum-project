@@ -1003,14 +1003,7 @@ const RagDocuments = () => {
                     <h3>AI Answer</h3>
 
                     {getAnswerText(askResponse) ? (
-                      <RagAnswerBody
-                        answer={getAnswerText(askResponse)}
-                        citations={
-                          askResponse?.citations ||
-                          askResponse?.sources ||
-                          []
-                        }
-                      />
+                      <RagAnswerBody>{getAnswerText(askResponse)}</RagAnswerBody>
                     ) : (
                       <p className={styles.statusMessage}>
                         The server returned a response, but no answer
