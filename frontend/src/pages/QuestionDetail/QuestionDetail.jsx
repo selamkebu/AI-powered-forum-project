@@ -7,10 +7,12 @@ import Avatar from "react-avatar";
 import {
   getSingleQuestion,
   getRelatedQuestions,
+  updateQuestion,
 } from "../../services/question/question.service.js";
 import {
   assessAnswerFit,
   postAnswer,
+  updateAnswer,
 } from "../../services/answer/answer.service.js";
 
 import { useAuth } from "../../contexts/AuthContext";
@@ -24,25 +26,38 @@ function QuestionDetail() {
   let [related, setRelated] = useState([]);
   let [isLoading, setIsLoading] = useState(true);
   let [error, setError] = useState();
+
   //contribute an answer for a question
   let [answerText, setAnswerText] = useState("");
   let [isPosting, setIsPosting] = useState(false);
   let [postError, setPostError] = useState("");
+
   //check if answer is fit for the question
   let [fitResult, setFitResult] = useState(null);
   let [isChecking, setIsChecking] = useState(false);
   let [fitError, setFitError] = useState("");
   let [fitColor, setFitColor] = useState("");
 
+  // --- EDIT QUESTION STATE ---
+  let [isEditingQuestion, setIsEditingQuestion] = useState(false);
+  let [editTitle, setEditTitle] = useState("");
+  let [editContent, setEditContent] = useState("");
+  let [questionError, setQuestionError] = useState("");
+
+  // --- EDIT ANSWER STATE ---
+  let [editingAnswerId, setEditingAnswerId] = useState(null);
+  let [editAnswerContent, setEditAnswerContent] = useState("");
+  let [answerError, setAnswerError] = useState("");
+
   let fullName = (author) => `${author.firstName} ${author.lastName}`.trim();
   let formatDate = (date) => new Date(date).toLocaleDateString();
+
   useEffect(() => {
     async function mount() {
       setIsLoading(true);
       setError("");
       try {
         const questionData = await getSingleQuestion(questionHash);
-
         setQuestion(questionData.question);
         setAnswers(questionData.answers ?? []);
       } catch (err) {
@@ -53,7 +68,6 @@ function QuestionDetail() {
 
       try {
         const relatedData = await getRelatedQuestions(questionHash);
-
         setRelated(
           Array.isArray(relatedData) ? relatedData : (relatedData?.data ?? []),
         );
@@ -66,17 +80,20 @@ function QuestionDetail() {
 
     mount();
   }, [questionHash]);
+
   let { user: currentUser } = useAuth();
 
   let isOwnQuestion = question?.author.id === currentUser.id;
+  let isAdmin = currentUser?.role === "admin";
+  let canEditQuestion = isOwnQuestion || isAdmin;
+
   let canSubmit = answerText.trim().length >= 20;
+
   // on click of the post button the answer will be posted as an answer
   async function handlePostAnswer() {
     setIsPosting(true);
-
     try {
       const newAnswer = await postAnswer(question.id, answerText);
-
       setAnswers((prev) => [...prev, newAnswer]);
       setAnswerText("");
       setFitResult(null);
@@ -94,8 +111,6 @@ function QuestionDetail() {
     setFitResult(null);
     try {
       const fitData = await assessAnswerFit(questionHash, answerText);
-
-      console.log(fitData);
       setFitResult(fitData);
       if (fitData.level == "weak") {
         setFitColor("red");
@@ -110,6 +125,41 @@ function QuestionDetail() {
       setIsChecking(false);
     }
   }
+
+  // --- EDIT QUESTION HANDLER ---
+  async function handleQuestionSave() {
+    setQuestionError("");
+    try {
+      await updateQuestion(questionHash, editTitle, editContent);
+      setQuestion((prev) => ({
+        ...prev,
+        title: editTitle,
+        content: editContent,
+      }));
+      setIsEditingQuestion(false);
+      alert("Question updated successfully!");
+    } catch (err) {
+      setQuestionError(err.message);
+    }
+  }
+
+  // --- EDIT ANSWER HANDLER ---
+  async function handleAnswerSave(answerId) {
+    setAnswerError("");
+    try {
+      await updateAnswer(answerId, editAnswerContent);
+      setAnswers((prev) =>
+        prev.map((ans) =>
+          ans.id === answerId ? { ...ans, content: editAnswerContent } : ans,
+        ),
+      );
+      setEditingAnswerId(null);
+      alert("Answer updated successfully!");
+    } catch (err) {
+      setAnswerError(err.message);
+    }
+  }
+
   if (isLoading)
     return <p className={`${styles.isloading}`}>Loading question details...</p>;
 
@@ -149,8 +199,70 @@ function QuestionDetail() {
             </div>
           </div>
 
-          <h1 className={`${styles.title}`}>{question.title}</h1>
-          <ReactMarkdown>{question.content}</ReactMarkdown>
+          {isEditingQuestion ? (
+            <div style={{ marginTop: "20px" }}>
+              <input
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  fontSize: "18px",
+                  marginBottom: "10px",
+                  borderRadius: "5px",
+                  border: "1px solid #ccc",
+                }}
+              />
+              <textarea
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  minHeight: "150px",
+                  marginBottom: "10px",
+                  borderRadius: "5px",
+                  border: "1px solid #ccc",
+                }}
+              />
+              {questionError && <p style={{ color: "red" }}>{questionError}</p>}
+              <div>
+                <button
+                  onClick={handleQuestionSave}
+                  className={`${styles.postButton}`}
+                  style={{ marginRight: "10px", marginTop: "10px" }}
+                >
+                  Save
+                </button>
+                <button
+                  onClick={() => setIsEditingQuestion(false)}
+                  className={`${styles.fitButton}`}
+                  style={{ marginTop: "10px" }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h1 className={`${styles.title}`}>{question.title}</h1>
+              <ReactMarkdown>{question.content}</ReactMarkdown>
+              {canEditQuestion && (
+                <button
+                  onClick={() => {
+                    setIsEditingQuestion(true);
+                    setEditTitle(question.title);
+                    setEditContent(question.content);
+                  }}
+                  className={`${styles.fitButton}`}
+                  style={{ marginTop: "15px" }}
+                >
+                  Edit Question
+                </button>
+              )}
+            </>
+          )}
 
           <div className={`${styles.extra}`}>
             <div className={`${styles.share}`}>
@@ -205,30 +317,83 @@ function QuestionDetail() {
               </p>
             </div>
           ) : (
-            answers.map((givenanswers) => (
-              <div key={givenanswers.id} className={`${styles.answer}`}>
-                <div className={`${styles.credentials}`}>
-                  <div>
-                    <Avatar
-                      name={fullName(givenanswers.author)}
-                      size="40"
-                      round
-                    />
+            answers.map((givenanswers) => {
+              let canEditAnswer =
+                givenanswers.author.id === currentUser.id || isAdmin;
+
+              return (
+                <div key={givenanswers.id} className={`${styles.answer}`}>
+                  <div className={`${styles.credentials}`}>
+                    <div>
+                      <Avatar
+                        name={fullName(givenanswers.author)}
+                        size="40"
+                        round
+                      />
+                    </div>
+                    <div>
+                      <p className={`${styles.name}`}>
+                        {fullName(givenanswers.author)}
+                      </p>
+                      <p className={`${styles.date}`}>
+                        Posted {formatDate(givenanswers.createdAt)}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className={`${styles.name}`}>
-                      {fullName(givenanswers.author)}
-                    </p>
-                    <p className={`${styles.date}`}>
-                      Posted {formatDate(givenanswers.createdAt)}
-                    </p>
-                  </div>
+
+                  {editingAnswerId === givenanswers.id ? (
+                    <div>
+                      <textarea
+                        value={editAnswerContent}
+                        onChange={(e) => setEditAnswerContent(e.target.value)}
+                        style={{
+                          width: "100%",
+                          minHeight: "120px",
+                          padding: "10px",
+                          marginTop: "10px",
+                          borderRadius: "5px",
+                          border: "1px solid #ccc",
+                        }}
+                      />
+                      {answerError && (
+                        <p style={{ color: "red" }}>{answerError}</p>
+                      )}
+                      <div style={{ marginTop: "10px" }}>
+                        <button
+                          onClick={() => handleAnswerSave(givenanswers.id)}
+                          className={`${styles.postButton}`}
+                          style={{ marginRight: "10px" }}
+                        >
+                          Save
+                        </button>
+                        <button
+                          onClick={() => setEditingAnswerId(null)}
+                          className={`${styles.fitButton}`}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <ReactMarkdown>{givenanswers.content}</ReactMarkdown>
+                      {canEditAnswer && (
+                        <button
+                          onClick={() => {
+                            setEditingAnswerId(givenanswers.id);
+                            setEditAnswerContent(givenanswers.content);
+                          }}
+                          className={`${styles.fitButton}`}
+                          style={{ marginTop: "15px" }}
+                        >
+                          Edit Answer
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <ReactMarkdown>{givenanswers.content}</ReactMarkdown>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </section>

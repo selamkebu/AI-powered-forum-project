@@ -1,12 +1,7 @@
 import { apiClient } from "../core/api.client.js";
 
 // Get questions from the backend.
-async function getQuestions({
-  search,
-  mine,
-  page = 1,
-  limit = 10,
-} = {}) {
+async function getQuestions({ search, mine, page = 1, limit = 10 } = {}) {
   try {
     const params = {};
     const term = search?.trim();
@@ -80,15 +75,16 @@ function handleQuestionError(error) {
   switch (status) {
     case 400:
       return new Error(backendMessage || "Invalid request.");
-
     case 401:
       return new Error("Please log in to continue.");
-
+    case 403:
+      return new Error(
+        backendMessage || "You are not authorized to perform this action.",
+      );
     case 500:
       return new Error(
         "Something went wrong on our end. Please try again later.",
       );
-
     default:
       return new Error(backendMessage || "An unexpected error occurred.");
   }
@@ -106,10 +102,24 @@ async function getRelatedQuestions(questionHash) {
   return response.data;
 }
 
-export { getRelatedQuestions, getSingleQuestion };
+// NEW: Update an existing question (Owner or Admin only)
+async function updateQuestion(questionHash, title, content) {
+  try {
+    const response = await apiClient.put(`/api/questions/${questionHash}`, {
+      title,
+      content,
+    });
+    return response.data;
+  } catch (error) {
+    throw handleQuestionError(error);
+  }
+}
+
+export { getRelatedQuestions, getSingleQuestion, updateQuestion };
 
 export const questionService = {
   getQuestions,
   searchQuestionsSemantic,
   createQuestion,
+  updateQuestion, // Added to the service object too
 };
