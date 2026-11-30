@@ -14,6 +14,7 @@ import Landing from "./pages/Landing/Landing";
 import PostQuestion from "./pages/PostQuestion/PostQuestion";
 import MyQuestions from './pages/MyQuestions/MyQuestions';
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
+import RagDocuments from "./pages/RagDocuments/RagDocuments";
 
 function App() {
   return (
@@ -62,7 +63,7 @@ function App() {
               path="/rag-documents"
               element={
                 <ProtectedRoute>
-                  <h1>RAG Documents Pages</h1>
+                  <RagDocuments/>
                 </ProtectedRoute>
               }
             />
