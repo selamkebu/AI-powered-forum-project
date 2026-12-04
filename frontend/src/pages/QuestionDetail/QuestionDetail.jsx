@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import MDEditor, { commands } from "@uiw/react-md-editor";
-import { ArrowLeft, Share2, MessageSquare, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  Share2,
+  MessageSquare,
+  Sparkles,
+  Bookmark,
+} from "lucide-react";
 import Avatar from "react-avatar";
 import {
   getSingleQuestion,
@@ -14,6 +20,10 @@ import {
   postAnswer,
   updateAnswer,
 } from "../../services/answer/answer.service.js";
+import {
+  toggleBookmark,
+  getUserBookmarks,
+} from "../../services/bookmark/bookmark.service.js";
 
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./QuestionDetail.module.css";
@@ -49,6 +59,10 @@ function QuestionDetail() {
   let [editAnswerContent, setEditAnswerContent] = useState("");
   let [answerError, setAnswerError] = useState("");
 
+  // --- BOOKMARK STATE ---
+  let [isBookmarked, setIsBookmarked] = useState(false);
+  let [isBookmarkLoading, setIsBookmarkLoading] = useState(false);
+
   let fullName = (author) => `${author.firstName} ${author.lastName}`.trim();
   let formatDate = (date) => new Date(date).toLocaleDateString();
 
@@ -60,6 +74,17 @@ function QuestionDetail() {
         const questionData = await getSingleQuestion(questionHash);
         setQuestion(questionData.question);
         setAnswers(questionData.answers ?? []);
+
+        // Check if user has bookmarked this question
+        try {
+          const userBookmarks = await getUserBookmarks();
+          const hasBookmark = userBookmarks.some(
+            (b) => b.id === questionData.question.id,
+          );
+          setIsBookmarked(hasBookmark);
+        } catch (bmErr) {
+          console.error("Failed to load bookmark status", bmErr);
+        }
       } catch (err) {
         setError("Failed to load question details.");
         setIsLoading(false);
@@ -157,6 +182,20 @@ function QuestionDetail() {
       alert("Answer updated successfully!");
     } catch (err) {
       setAnswerError(err.message);
+    }
+  }
+
+  // --- BOOKMARK HANDLER ---
+  async function handleBookmarkToggle() {
+    if (isBookmarkLoading) return;
+    setIsBookmarkLoading(true);
+    try {
+      const result = await toggleBookmark(question.id);
+      setIsBookmarked(result.bookmarked);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setIsBookmarkLoading(false);
     }
   }
 
@@ -272,6 +311,28 @@ function QuestionDetail() {
                 Share
               </button>
             </div>
+
+            {/* --- BOOKMARK BUTTON --- */}
+            <button
+              type="button"
+              onClick={handleBookmarkToggle}
+              disabled={isBookmarkLoading}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "5px",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: isBookmarked ? "#ff9800" : "inherit",
+                fontWeight: isBookmarked ? "bold" : "normal",
+                marginLeft: "15px",
+              }}
+            >
+              <Bookmark size={16} fill={isBookmarked ? "#ff9800" : "none"} />
+              {isBookmarked ? "Saved" : "Save"}
+            </button>
+
             <button className={`${styles.comments}`}>
               <MessageSquare size={16} />
               {answers.length} Answers
