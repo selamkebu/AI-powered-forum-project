@@ -1,3 +1,6 @@
+import { body, param } from "express-validator";
+import { validationErrorHandler } from "../../../middleware/validation-handler.js";
+
 export const createAnswerValidation = (req, res, next) => {
   const { questionId, content } = req.body;
 
@@ -18,3 +21,15 @@ export const createAnswerValidation = (req, res, next) => {
 
   next();
 };
+
+export const voteValidation = [
+  param("answerId")
+    .isInt({ min: 1 })
+    .withMessage("answerId must be a positive integer")
+    .toInt(),
+  body("value")
+    .isIn([1, -1])
+    .withMessage("value must be 1 or -1")
+    .toInt(),
+  validationErrorHandler,
+];

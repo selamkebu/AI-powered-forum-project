@@ -1,5 +1,11 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, LogOut, MessageSquare, FileText } from 'lucide-react';
+import {
+  LayoutDashboard,
+  LogOut,
+  MessageSquare,
+  FileText,
+  ShieldAlert,
+} from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import styles from './Sidebar.module.css';
 
@@ -16,6 +22,17 @@ const NAV_ITEMS = [
 export default function Sidebar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const navItems =
+    user?.role === 'admin'
+      ? [
+          ...NAV_ITEMS,
+          {
+            icon: ShieldAlert,
+            label: 'Moderation',
+            path: '/admin/moderation',
+          },
+        ]
+      : NAV_ITEMS;
 
   return (
     <aside className={styles.sidebar}>
@@ -47,7 +64,7 @@ export default function Sidebar() {
 
       <nav className={styles.sidebar__nav} aria-label='Main navigation'>
         <p className={styles.sidebar__navLabel}>Navigate</p>
-        {NAV_ITEMS.map(item => (
+        {navItems.map(item => (
           <div key={item.path} className={styles['sidebar__nav-item-wrapper']}>
             <NavLink
               to={item.path}

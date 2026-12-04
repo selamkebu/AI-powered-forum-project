@@ -1,4 +1,7 @@
-import { createAnswerService } from "../service/answer.service.js";
+import {
+  createAnswerService,
+  voteOnAnswerService,
+} from "../service/answer.service.js";
 
 export const createAnswerController = async (req, res, next) => {
   try {
@@ -19,5 +22,23 @@ export const createAnswerController = async (req, res, next) => {
       success: false,
       message: error.message || "Internal server error",
     });
+  }
+};
+
+export const voteOnAnswerController = async (req, res, next) => {
+  try {
+    const data = await voteOnAnswerService({
+      answerId: Number(req.params.answerId),
+      userId: req.user.id,
+      value: Number(req.body.value),
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Vote recorded",
+      data,
+    });
+  } catch (error) {
+    next(error);
   }
 };
