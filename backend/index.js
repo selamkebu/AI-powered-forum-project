@@ -17,6 +17,13 @@ app.set("json spaces", 2);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+//forbiddes the live server not use cashed data when serving the app
+app.set("etag", false);
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "no-store, private");
+  next();
+});
+
 // Health check
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date() });
