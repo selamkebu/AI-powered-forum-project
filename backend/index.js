@@ -8,10 +8,21 @@ const app = express();
 const port = process.env.PORT || 3777;
 
 // Middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: ["https://forum.selamkebu.com", "http://localhost:5173"],
+  }),
+);
 app.set("json spaces", 2);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+//forbiddes the live server not use cashed data when serving the app
+app.set("etag", false);
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "no-store, private");
+  next();
+});
 
 // Health check
 app.get('/health', (req, res) => {
