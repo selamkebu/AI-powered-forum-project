@@ -14,7 +14,8 @@ import Landing from "./pages/Landing/Landing";
 import PostQuestion from "./pages/PostQuestion/PostQuestion";
 import MyQuestions from "./pages/MyQuestions/MyQuestions";
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
-import SavedQuestions from "./pages/SavedQuestions/SavedQuestions"; // <-- ADDED
+import SavedQuestions from "./pages/SavedQuestions/SavedQuestions";
+import RagDocuments from "./pages/RagDocuments/RagDocuments";
 
 function App() {
   return (
@@ -59,7 +60,6 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            {/* ADDED: Saved Questions Route */}
             <Route
               path="/saved"
               element={
@@ -72,7 +72,7 @@ function App() {
               path="/rag-documents"
               element={
                 <ProtectedRoute>
-                  <h1>RAG Documents Pages</h1>
+                  <RagDocuments />
                 </ProtectedRoute>
               }
             />

@@ -4,25 +4,24 @@ import authRoutes from "./auth/routes/auth.routes.js";
 import questionRoutes from "./question/routes/question.routes.js";
 import answerRoutes from "./answer/routes/answer.routes.js";
 import ragRoutes from "./rag/routes/rag.routes.js";
+import notificationRoutes from "./notification/routes/notification.routes.js";
 
 export const mainRouter = express.Router();
 
 // Authentication routes
-//  /api/auth
 mainRouter.use("/auth", authRoutes);
 
-//questions routes
-//  /api/questions
+// Questions routes
 mainRouter.use("/questions", questionRoutes);
 
-//answers routes
-//  /api/answers
+// Answers routes
 mainRouter.use("/answers", answerRoutes);
 
-//bookmark routes
-//  /api/bookmarks  <-- ADDED THIS LINE
+// Bookmark routes
 mainRouter.use("/bookmarks", bookmarkRoutes);
 
-//rag routes
-//  /api/rag
+// RAG routes
 mainRouter.use("/rag", ragRoutes);
+
+// Notification routes
+mainRouter.use("/notifications", notificationRoutes);
