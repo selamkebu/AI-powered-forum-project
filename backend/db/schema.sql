@@ -48,6 +48,8 @@ CREATE TABLE `questions` (
     FULLTEXT KEY `ft_questions_search` (`title`, `content`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+
+
 -- -----------------------------------------------------------------------------
 -- 3. Question Vectors Table
 -- Stores embeddings for the AI Semantic Search feature (Gemini default model).
@@ -86,8 +88,12 @@ CREATE TABLE `answers` (
     INDEX `idx_answers_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+
+
+
+
 -- -----------------------------------------------------------------------------
--- 5. RAG: user-owned PDF documents, text chunks, and chunk embeddings
+-- 7. RAG: user-owned PDF documents, text chunks, and chunk embeddings
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `documents`;
 CREATE TABLE `documents` (

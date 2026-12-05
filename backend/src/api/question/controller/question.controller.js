@@ -6,6 +6,7 @@ import {
   getSimilarQuestionsService,
   searchQuestionsSemanticService,
   createQuestionWithVectorService,
+  voteOnQuestionService,
 } from "../service/question.service.js";
 import {
   generateQuestionDraftCoachService,
@@ -18,7 +19,7 @@ import {
  */
 export const getQuestionsController = async (req, res, next) => {
   try {
-    const { search, mine, page = 1, limit = 10 } = req.query;
+    const { search, mine, page = 1, limit = 10, sortBy = "recent" } = req.query;
 
     const { questions, meta } = await getQuestionsService({
   userId: req.user.id,
@@ -26,6 +27,7 @@ export const getQuestionsController = async (req, res, next) => {
   mine: mine === "true" || mine === "1",
   page,
   limit,
+  sortBy,
 });
     res.status(StatusCodes.OK).json({
       success: true,
@@ -45,7 +47,11 @@ export const getSingleQuestionController = async (req, res, next) => {
   try {
     const { questionHash } = req.params;
 
-    const result = await getSingleQuestionService(questionHash);
+    const result = await getSingleQuestionService(
+      questionHash,
+      req.user.id,
+      req.query.answerSort,
+    );
 
     res.status(StatusCodes.OK).json({
       success: true,
@@ -154,6 +160,7 @@ export const searchQuestionsSemanticController = async (req, res, next) => {
       query,
       k,
       threshold,
+      userId: req.user.id,
     });
 
     res.status(StatusCodes.OK).json({
@@ -181,6 +188,26 @@ export const createQuestionController = async (req, res, next) => {
       success: true,
       message: "Question posted successfully.",
       data: question,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const voteOnQuestionController = async (req, res, next) => {
+  try {
+    const { questionHash } = req.params;
+    const { value } = req.body;
+    const data = await voteOnQuestionService({
+      questionHash,
+      value: Number(value),
+      userId: req.user.id,
+    });
+
+    return res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Vote recorded",
+      data,
     });
   } catch (error) {
     next(error);

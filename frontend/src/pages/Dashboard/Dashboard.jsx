@@ -4,9 +4,21 @@
  * The Navbar owns the search box and writes `?q=` / `?semantic=`; this page only reads them.
  */
 
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { BookOpen, Library, MessageSquare, SquarePen } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  BookOpen,
+  Library,
+  MessageSquare,
+  RefreshCw,
+  SquarePen,
+} from "lucide-react";
+import {
+  FaRegThumbsUp,
+  FaThumbsUp,
+  FaRegThumbsDown,
+  FaThumbsDown,
+} from "react-icons/fa";
 import { useAuth } from "../../contexts/AuthContext";
 import { questionService } from "../../services/question/question.service.js";
 import { isAuthoredByUser, timeAgo } from "../../lib/utils.js";
@@ -54,8 +66,24 @@ function getAvatarColor(authorId) {
  * Exported so other pages (e.g. MyQuestions) can reuse the exact same card.
  * It reads the logged-in user itself, so callers only pass the question.
  */
-export function QuestionCard({ question }) {
-  const { user } = useAuth();
+export function QuestionCard({
+  question,
+  showMatchScore = false,
+  onVoteChange,
+}) {
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const [voteUpdate, setVoteUpdate] = useState(null);
+  const voteState =
+    voteUpdate?.question === question
+      ? voteUpdate.state
+      : {
+          upvotes: Number(question.upvotes) || 0,
+          downvotes: Number(question.downvotes) || 0,
+          userVote: Number(question.userVote) || 0,
+        };
+  const [isVoting, setIsVoting] = useState(false);
+  const [voteError, setVoteError] = useState("");
 
   // Is this thread written by the logged-in user? (drives accent, badge, "You")
   const mine = isAuthoredByUser(question, user);
@@ -64,6 +92,39 @@ export function QuestionCard({ question }) {
     ? "You"
     : `${question.author?.firstName ?? ""} ${question.author?.lastName ?? ""}`.trim() ||
       "Unknown";
+
+  const handleVote = async (event, value) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setVoteError("");
+
+    if (!isAuthenticated) {
+      navigate("/auth");
+      return;
+    }
+    if (mine) return;
+
+    setIsVoting(true);
+    try {
+      const result = await questionService.voteOnQuestion(
+        question.questionHash,
+        value,
+      );
+      setVoteUpdate({
+        question,
+        state: {
+          upvotes: result.upvotes,
+          downvotes: result.downvotes,
+          userVote: result.userVote,
+        },
+      });
+      onVoteChange?.();
+    } catch (error) {
+      setVoteError(error.message || "Failed to record vote.");
+    } finally {
+      setIsVoting(false);
+    }
+  };
 
   return (
     // Whole card is a Link => navigates to the detail route from App.jsx
@@ -87,8 +148,7 @@ export function QuestionCard({ question }) {
         <div className={styles.dashboard__cardTop}>
           <h3 className={styles.dashboard__cardTitle}>{question.title}</h3>
           {mine && <span className={styles.dashboard__yoursBadge}>Yours</span>}
-          {/* Only semantic search results carry a score */}
-          {typeof question.score === "number" && (
+          {showMatchScore && typeof question.score === "number" && (
             <span className={styles.dashboard__scoreBadge}>
               {Math.round(question.score * 100)}% match
             </span>
@@ -108,6 +168,45 @@ export function QuestionCard({ question }) {
             {timeAgo(question.createdAt)} by {authorName}
           </span>
         </div>
+        <div className={styles.dashboard__voteRow}>
+          <button
+            type="button"
+            className={`${styles.dashboard__voteButton} ${
+              voteState.userVote === 1 ? styles["dashboard__voteButton--active"] : ""
+            }`}
+            onClick={(event) => handleVote(event, 1)}
+            disabled={isVoting || mine}
+            aria-label="Upvote question"
+          >
+            {voteState.userVote === 1 ? (
+              <FaThumbsUp aria-hidden />
+            ) : (
+              <FaRegThumbsUp aria-hidden />
+            )}
+            <span>{voteState.upvotes}</span>
+          </button>
+          <button
+            type="button"
+            className={`${styles.dashboard__voteButton} ${
+              voteState.userVote === -1 ? styles["dashboard__voteButton--active"] : ""
+            }`}
+            onClick={(event) => handleVote(event, -1)}
+            disabled={isVoting || mine}
+            aria-label="Downvote question"
+          >
+            {voteState.userVote === -1 ? (
+              <FaThumbsDown aria-hidden />
+            ) : (
+              <FaRegThumbsDown aria-hidden />
+            )}
+            <span>{voteState.downvotes}</span>
+          </button>
+          {voteError && (
+            <span className={styles.dashboard__voteError} role="alert">
+              {voteError}
+            </span>
+          )}
+        </div>
       </div>
     </Link>
   );
@@ -115,11 +214,13 @@ export function QuestionCard({ question }) {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // STEP 1: the Navbar owns the search box; we only READ ?q= and ?semantic=.
   const keyword = searchParams.get("q")?.trim() ?? "";
   const semanticQuery = searchParams.get("semantic")?.trim() ?? "";
+  const sortBy =
+    searchParams.get("sort") === "popular" ? "popular" : "recent";
   const searchKey = JSON.stringify([keyword, semanticQuery]);
   const isSemantic = semanticQuery !== "";
   const queryTooShort =
@@ -139,43 +240,76 @@ export default function Dashboard() {
   const page = pagination.page;
   const [limit, setLimit] = useState(10);
   const [meta, setMeta] = useState(null);
+  const [rankingRefreshKey, setRankingRefreshKey] = useState(0);
+  const [isRefreshingRanking, setIsRefreshingRanking] = useState(false);
+  const [rankingRefreshError, setRankingRefreshError] = useState("");
+  const [rankingIsStale, setRankingIsStale] = useState(false);
+  const isRankingRefreshRef = useRef(false);
+  const rankingRevisionRef = useRef(0);
 
-  // STEP 3: fetch on mount and whenever the URL search changes.
+  // STEP 3: fetch on mount and whenever the URL search or sort changes.
   useEffect(() => {
     // Too-short semantic queries never hit the API (it would answer 400).
     if (queryTooShort) return undefined;
 
     let ignore = false; // drops stale responses (fast typing, StrictMode double run)
-    setIsLoading(true);
-    setHasError(false);
+    const isRankingRefresh = isRankingRefreshRef.current;
+    const requestRankingRevision = rankingRevisionRef.current;
+    isRankingRefreshRef.current = false;
+    if (!isRankingRefresh) {
+      setIsLoading(true);
+      setHasError(false);
+    }
 
     const request = isSemantic
   ? questionService.searchQuestionsSemantic(semanticQuery, {
       k: SEMANTIC_RESULT_LIMIT,
     })
-  : questionService.getQuestions({ search: keyword, page, limit });
+  : questionService.getQuestions({ search: keyword, page, limit, sortBy });
     request
      .then(({ questions: result, meta: resultMeta }) => {
   if (!ignore) {
     setQuestions(result);
     setMeta(isSemantic ? null : resultMeta);
+    setHasError(false);
+    if (rankingRevisionRef.current === requestRankingRevision) {
+      setRankingIsStale(false);
+    }
   }
 })
-      .catch(() => {
+      .catch((error) => {
         if (!ignore) {
-          setQuestions([]);
-          setHasError(true);
-          setMeta(null);
+          if (isRankingRefresh) {
+            setRankingRefreshError(
+              error.message || "Could not refresh the ranking.",
+            );
+          } else {
+            setQuestions([]);
+            setHasError(true);
+            setMeta(null);
+          }
         }
       })
       .finally(() => {
-        if (!ignore) setIsLoading(false);
+        if (!ignore) {
+          setIsLoading(false);
+          setIsRefreshingRanking(false);
+        }
       });
 
     return () => {
       ignore = true;
     };
-}, [keyword, semanticQuery, isSemantic, queryTooShort, page, limit]);
+}, [
+  keyword,
+  semanticQuery,
+  isSemantic,
+  queryTooShort,
+  page,
+  limit,
+  sortBy,
+  rankingRefreshKey,
+]);
 
   const firstName = user?.firstName?.trim();
   const welcomeLine = firstName
@@ -203,7 +337,9 @@ export default function Dashboard() {
     ? "AI matches"
     : keyword
       ? "Search results"
-      : "Newest threads";
+      : sortBy === "popular"
+        ? "Popular questions"
+        : "Newest threads";
   const feedSubtitle = isSemantic
     ? `AI similarity results for “${semanticQuery}”`
     : keyword
@@ -261,7 +397,14 @@ export default function Dashboard() {
     <ul className={styles.dashboard__list}>
       {visibleQuestions.map((question) => (
         <li key={question.id}>
-          <QuestionCard question={question} />
+          <QuestionCard
+            question={question}
+            showMatchScore={isSemantic}
+            onVoteChange={() => {
+              rankingRevisionRef.current += 1;
+              setRankingIsStale(true);
+            }}
+          />
         </li>
       ))}
     </ul>
@@ -388,6 +531,85 @@ export default function Dashboard() {
           </div>
           <span className={styles.dashboard__badge}>{badgeText}</span>
         </header>
+
+        {!isSemantic && (
+          <nav
+            className={styles.dashboard__sort}
+            aria-label="Sort questions"
+          >
+            <button
+              type="button"
+              className={`${styles.dashboard__sortLink} ${
+                sortBy === "recent" ? styles["dashboard__sortLink--active"] : ""
+              }`}
+              onClick={() => {
+                setRankingRefreshError("");
+                setSearchParams((current) => {
+                  const next = new URLSearchParams(current);
+                  next.delete("sort");
+                  return next;
+                });
+                setPagination({ searchKey, page: 1 });
+              }}
+              aria-current={sortBy === "recent" ? "true" : undefined}
+            >
+              Recent questions
+            </button>
+            <button
+              type="button"
+              className={`${styles.dashboard__sortLink} ${
+                sortBy === "popular" ? styles["dashboard__sortLink--active"] : ""
+              }`}
+              onClick={() => {
+                setRankingRefreshError("");
+                setSearchParams((current) => {
+                  const next = new URLSearchParams(current);
+                  next.set("sort", "popular");
+                  return next;
+                });
+                setPagination({ searchKey, page: 1 });
+              }}
+              aria-current={sortBy === "popular" ? "true" : undefined}
+            >
+              Popular questions
+            </button>
+            {sortBy === "popular" && rankingIsStale && (
+              <>
+                <button
+                  type="button"
+                  className={styles.dashboard__refreshRanking}
+                  onClick={() => {
+                    setRankingRefreshError("");
+                    isRankingRefreshRef.current = true;
+                    setIsRefreshingRanking(true);
+                    setRankingRefreshKey((key) => key + 1);
+                  }}
+                  disabled={isLoading || isRefreshingRanking}
+                  aria-label="Refresh popular ranking"
+                  title="Refresh popular ranking"
+                >
+                  <RefreshCw
+                    size={16}
+                    className={
+                      isRefreshingRanking
+                        ? styles.dashboard__refreshIconSpinning
+                        : undefined
+                    }
+                    aria-hidden
+                  />
+                </button>
+                {rankingRefreshError && (
+                  <span
+                    className={styles.dashboard__refreshError}
+                    role="alert"
+                  >
+                    {rankingRefreshError}
+                  </span>
+                )}
+              </>
+            )}
+          </nav>
+        )}
 
         {renderFeedBody()}
       </section>

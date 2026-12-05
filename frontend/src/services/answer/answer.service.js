@@ -19,4 +19,19 @@ async function postAnswer(questionId, content) {
   return response.data.data;
 }
 
-export { assessAnswerFit, postAnswer };
+async function voteOnAnswer(answerId, value) {
+  try {
+    const response = await apiClient.post(`/api/answers/${answerId}/vote`, {
+      value,
+    });
+    return response.data.data;
+  } catch (error) {
+    const message =
+      error.response?.data?.msg ||
+      error.response?.data?.message ||
+      "Failed to record vote. Please try again.";
+    throw new Error(message);
+  }
+}
+
+export { assessAnswerFit, postAnswer, voteOnAnswer };

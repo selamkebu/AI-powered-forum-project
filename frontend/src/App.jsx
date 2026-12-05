@@ -15,6 +15,7 @@ import PostQuestion from "./pages/PostQuestion/PostQuestion";
 import MyQuestions from './pages/MyQuestions/MyQuestions';
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
+import AdminModeration from "./pages/AdminModeration/AdminModeration";
 
 function App() {
   return (
@@ -64,6 +65,14 @@ function App() {
               element={
                 <ProtectedRoute>
                   <RagDocuments/>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/moderation"
+              element={
+                <ProtectedRoute>
+                  <AdminModeration />
                 </ProtectedRoute>
               }
             />

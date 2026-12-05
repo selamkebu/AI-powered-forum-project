@@ -6,6 +6,7 @@ async function getQuestions({
   mine,
   page = 1,
   limit = 10,
+  sortBy = "recent",
 } = {}) {
   try {
     const params = {};
@@ -15,6 +16,7 @@ async function getQuestions({
     if (mine) params.mine = true;
     params.page = page;
     params.limit = limit;
+    params.sortBy = sortBy;
     const response = await apiClient.get("/api/questions", { params });
 
     return {
@@ -95,8 +97,10 @@ function handleQuestionError(error) {
 }
 
 //fetch a single quesion from the backend
-async function getSingleQuestion(questionHash) {
-  let response = await apiClient.get(`/api/questions/${questionHash}`);
+async function getSingleQuestion(questionHash, answerSort = "newest") {
+  let response = await apiClient.get(`/api/questions/${questionHash}`, {
+    params: { answerSort },
+  });
   return response.data;
 }
 
@@ -106,10 +110,23 @@ async function getRelatedQuestions(questionHash) {
   return response.data;
 }
 
+async function voteOnQuestion(questionHash, value) {
+  try {
+    const response = await apiClient.post(
+      `/api/questions/${questionHash}/vote`,
+      { value },
+    );
+    return response.data.data;
+  } catch (error) {
+    throw handleQuestionError(error);
+  }
+}
+
 export { getRelatedQuestions, getSingleQuestion };
 
 export const questionService = {
   getQuestions,
   searchQuestionsSemantic,
   createQuestion,
+  voteOnQuestion,
 };
