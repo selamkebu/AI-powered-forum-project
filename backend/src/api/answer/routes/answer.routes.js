@@ -1,6 +1,12 @@
 import express from "express";
-import { createAnswerController } from "../controller/answer.controller.js";
-import { createAnswerValidation } from "../validations/answer.validation.js";
+import {
+  createAnswerController,
+  voteOnAnswerController,
+} from "../controller/answer.controller.js";
+import {
+  createAnswerValidation,
+  voteValidation,
+} from "../validations/answer.validation.js";
 import { updateAnswerController } from "../controller/answer.edit.controller.js";
 import { updateAnswerValidation } from "../validations/answer.edit.validation.js";
 import { authenticateUser } from "../../../middleware/authentication.js";
@@ -21,6 +27,14 @@ router.put(
   authenticateUser,
   updateAnswerValidation,
   updateAnswerController,
+);
+
+// POST /api/answers/:answerId/vote
+router.post(
+  "/:answerId/vote",
+  authenticateUser,
+  voteValidation,
+  voteOnAnswerController,
 );
 
 export default router;

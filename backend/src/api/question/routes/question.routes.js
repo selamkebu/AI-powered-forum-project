@@ -10,6 +10,7 @@ import {
   getSimilarQuestionsController,
   searchQuestionsSemanticController,
   createQuestionController,
+  voteOnQuestionController,
 } from "../controller/question.controller.js";
 import {
   getQuestionsValidation,
@@ -19,6 +20,7 @@ import {
   getSimilarQuestionsValidation,
   searchQuestionsValidation,
   createQuestionValidation,
+  voteQuestionValidation,
 } from "../validations/question.validation.js";
 
 const router = express.Router();
@@ -90,6 +92,13 @@ router.get(
   authenticateUser,
   singleQuestionValidation,
   getSingleQuestionController,
+);
+
+router.post(
+  "/:questionHash/vote",
+  authenticateUser,
+  voteQuestionValidation,
+  voteOnQuestionController,
 );
 
 /** 

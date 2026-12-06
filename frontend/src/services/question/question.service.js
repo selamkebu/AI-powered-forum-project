@@ -1,7 +1,13 @@
 import { apiClient } from "../core/api.client.js";
 
 // Get questions from the backend.
-async function getQuestions({ search, mine, page = 1, limit = 10 } = {}) {
+async function getQuestions({
+  search,
+  mine,
+  page = 1,
+  limit = 10,
+  sortBy = "recent",
+} = {}) {
   try {
     const params = {};
     const term = search?.trim();
@@ -10,6 +16,7 @@ async function getQuestions({ search, mine, page = 1, limit = 10 } = {}) {
     if (mine) params.mine = true;
     params.page = page;
     params.limit = limit;
+    params.sortBy = sortBy;
     const response = await apiClient.get("/api/questions", { params });
 
     return {
@@ -91,8 +98,10 @@ function handleQuestionError(error) {
 }
 
 //fetch a single quesion from the backend
-async function getSingleQuestion(questionHash) {
-  let response = await apiClient.get(`/api/questions/${questionHash}`);
+async function getSingleQuestion(questionHash, answerSort = "newest") {
+  let response = await apiClient.get(`/api/questions/${questionHash}`, {
+    params: { answerSort },
+  });
   return response.data;
 }
 
@@ -115,11 +124,30 @@ async function updateQuestion(questionHash, title, content) {
   }
 }
 
-export { getRelatedQuestions, getSingleQuestion, updateQuestion };
+// NEW: Vote on a question (upvote/downvote)
+async function voteOnQuestion(questionHash, value) {
+  try {
+    const response = await apiClient.post(
+      `/api/questions/${questionHash}/vote`,
+      { value },
+    );
+    return response.data.data;
+  } catch (error) {
+    throw handleQuestionError(error);
+  }
+}
+
+export {
+  getRelatedQuestions,
+  getSingleQuestion,
+  updateQuestion,
+  voteOnQuestion,
+};
 
 export const questionService = {
   getQuestions,
   searchQuestionsSemantic,
   createQuestion,
-  updateQuestion, // Added to the service object too
+  updateQuestion,
+  voteOnQuestion,
 };

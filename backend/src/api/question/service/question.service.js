@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { safeExecute } from "../../../../db/config.js";
 import {
   BadRequestError,
+  ForbiddenError,
   NotFoundError,
 } from "../../../utils/errors/index.js";
 import {
@@ -10,6 +11,7 @@ import {
   cosineSimilarity,
   saveQuestionEmbedding,
 } from "./vector.service.js";
+import { flagIfHeavilyDownvoted } from "../../moderation/service/moderation.service.js";
 
 const ANSWERS_LIMIT = 100;
 
@@ -21,6 +23,7 @@ export const getQuestionsService = async ({
   mine = false,
   page = 1,
   limit = 10,
+  sortBy = "recent",
 }) => {
   // Calculate pagination values
   const currentPage = Number(page);
@@ -31,6 +34,11 @@ export const getQuestionsService = async ({
   const pageSize = [5, 10, 20].includes(Number(limit))
     ? Number(limit)
     : 10;
+  const resolvedSortBy = sortBy === "popular" ? "popular" : "recent";
+  const orderBy =
+    resolvedSortBy === "popular"
+      ? "score DESC, q.created_at DESC, q.question_id DESC"
+      : "q.created_at DESC, q.question_id DESC";
 
   const where = [];
   const params = [];
@@ -77,15 +85,27 @@ export const getQuestionsService = async ({
     `SELECT q.question_id, q.question_hash, q.title, q.content,
             q.created_at, q.updated_at,
             u.user_id, u.first_name, u.last_name,
-            COUNT(a.answer_id) AS answer_count
+            COUNT(a.answer_id) AS answer_count,
+            COALESCE((SELECT SUM(v.value = 1)
+                      FROM question_votes v
+                      WHERE v.question_id = q.question_id), 0) AS upvotes,
+            COALESCE((SELECT SUM(v.value = -1)
+                      FROM question_votes v
+                      WHERE v.question_id = q.question_id), 0) AS downvotes,
+            COALESCE((SELECT SUM(v.value)
+                      FROM question_votes v
+                      WHERE v.question_id = q.question_id), 0) AS score,
+            COALESCE((SELECT v.value
+                      FROM question_votes v
+                      WHERE v.question_id = q.question_id AND v.user_id = ?), 0) AS user_vote
      FROM questions q
      JOIN users u ON u.user_id = q.user_id
      LEFT JOIN answers a ON a.question_id = q.question_id
      ${whereSql}
      GROUP BY q.question_id, u.user_id
-     ORDER BY q.created_at DESC, q.question_id DESC
+     ORDER BY ${orderBy}
      LIMIT ? OFFSET ?`,
-    [...params, pageSize, offset],
+    [userId, ...params, pageSize, offset],
   );
 
   const questions = rows.map((r) => ({
@@ -94,6 +114,10 @@ export const getQuestionsService = async ({
     title: r.title,
     content: r.content,
     answerCount: Number(r.answer_count),
+    upvotes: Number(r.upvotes),
+    downvotes: Number(r.downvotes),
+    score: Number(r.score),
+    userVote: Number(r.user_vote),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     author: {
@@ -112,13 +136,17 @@ export const getQuestionsService = async ({
       totalPages,
       hasNextPage: currentPage < totalPages,
       hasPreviousPage: currentPage > 1,
-      sortBy: "newest",
+      sortBy: resolvedSortBy,
       sortOrder: "desc",
     },
   };
 };
 
-export const getSingleQuestionService = async (questionHash) => {
+export const getSingleQuestionService = async (
+  questionHash,
+  userId = 0,
+  answerSort = "newest",
+) => {
   const questionSql = `
     SELECT
       q.question_id AS id,
@@ -129,20 +157,36 @@ export const getSingleQuestionService = async (questionHash) => {
       q.updated_at AS updatedAt,
       u.user_id AS authorId,
       u.first_name AS authorFirstName,
-      u.last_name AS authorLastName
+      u.last_name AS authorLastName,
+      COALESCE((SELECT SUM(v.value = 1)
+                FROM question_votes v
+                WHERE v.question_id = q.question_id), 0) AS upvotes,
+      COALESCE((SELECT SUM(v.value = -1)
+                FROM question_votes v
+                WHERE v.question_id = q.question_id), 0) AS downvotes,
+      COALESCE((SELECT SUM(v.value)
+                FROM question_votes v
+                WHERE v.question_id = q.question_id), 0) AS score,
+      COALESCE((SELECT v.value
+                FROM question_votes v
+                WHERE v.question_id = q.question_id AND v.user_id = ?), 0) AS userVote
     FROM questions q
     INNER JOIN users u ON q.user_id = u.user_id
     WHERE q.question_hash = ?
     LIMIT 1
   `;
 
-  const questionRows = await safeExecute(questionSql, [questionHash]);
+  const questionRows = await safeExecute(questionSql, [userId, questionHash]);
 
   if (questionRows.length === 0) {
     throw new NotFoundError("Question not found");
   }
 
   const question = questionRows[0];
+  const answerOrder =
+    answerSort === "recommended"
+      ? "score DESC, a.created_at DESC, a.answer_id DESC"
+      : "a.created_at DESC, a.answer_id DESC";
 
   const answersSql = `
     SELECT
@@ -152,15 +196,27 @@ export const getSingleQuestionService = async (questionHash) => {
       a.updated_at AS updatedAt,
       u.user_id AS authorId,
       u.first_name AS authorFirstName,
-      u.last_name AS authorLastName
+      u.last_name AS authorLastName,
+      COALESCE((SELECT SUM(av.value = 1)
+                FROM answer_votes av
+                WHERE av.answer_id = a.answer_id), 0) AS upvotes,
+      COALESCE((SELECT SUM(av.value = -1)
+                FROM answer_votes av
+                WHERE av.answer_id = a.answer_id), 0) AS downvotes,
+      COALESCE((SELECT SUM(av.value)
+                FROM answer_votes av
+                WHERE av.answer_id = a.answer_id), 0) AS score,
+      COALESCE((SELECT av.value
+                FROM answer_votes av
+                WHERE av.answer_id = a.answer_id AND av.user_id = ?), 0) AS userVote
     FROM answers a
     INNER JOIN users u ON a.user_id = u.user_id
     WHERE a.question_id = ?
-    ORDER BY a.created_at ASC
+    ORDER BY ${answerOrder}
     LIMIT ${ANSWERS_LIMIT}
   `;
 
-  const answersRows = await safeExecute(answersSql, [question.id]);
+  const answersRows = await safeExecute(answersSql, [userId, question.id]);
 
   const countSql = `
     SELECT COUNT(*) AS total
@@ -178,6 +234,10 @@ export const getSingleQuestionService = async (questionHash) => {
       title: question.title,
       content: question.content,
       answerCount,
+      upvotes: Number(question.upvotes),
+      downvotes: Number(question.downvotes),
+      score: Number(question.score),
+      userVote: Number(question.userVote),
       createdAt: question.createdAt,
       updatedAt: question.updatedAt,
       author: {
@@ -188,7 +248,12 @@ export const getSingleQuestionService = async (questionHash) => {
     },
     answers: answersRows.map((a) => ({
       id: a.id,
+      answerId: a.id,
       content: a.content,
+      upvotes: Number(a.upvotes),
+      downvotes: Number(a.downvotes),
+      score: Number(a.score),
+      userVote: Number(a.userVote),
       createdAt: a.createdAt,
       updatedAt: a.updatedAt,
       author: {
@@ -201,6 +266,101 @@ export const getSingleQuestionService = async (questionHash) => {
       limit: ANSWERS_LIMIT,
       total: answerCount,
     },
+  };
+};
+
+export const voteOnQuestionService = async ({
+  questionHash,
+  value,
+  userId,
+}) => {
+  if (value !== 1 && value !== -1) {
+    throw new BadRequestError("value must be 1 or -1");
+  }
+
+  const questionRows = await safeExecute(
+    `SELECT question_id, user_id
+     FROM questions
+     WHERE question_hash = ?`,
+    [questionHash],
+  );
+
+  if (questionRows.length === 0) {
+    throw new NotFoundError("Question not found");
+  }
+
+  const question = questionRows[0];
+  if (Number(question.user_id) === Number(userId)) {
+    throw new ForbiddenError("You cannot vote on your own question");
+  }
+
+  const existingRows = await safeExecute(
+    `SELECT vote_id, value
+     FROM question_votes
+     WHERE user_id = ? AND question_id = ?`,
+    [userId, question.question_id],
+  );
+
+  if (existingRows.length === 0) {
+    await safeExecute(
+      `INSERT INTO question_votes (question_id, user_id, value)
+       VALUES (?, ?, ?)`,
+      [question.question_id, userId, value],
+    );
+  } else {
+    const existing = existingRows[0];
+    if (Number(existing.value) === value) {
+      await safeExecute(
+        `DELETE FROM question_votes WHERE vote_id = ?`,
+        [existing.vote_id],
+      );
+    } else {
+      await safeExecute(
+        `UPDATE question_votes SET value = ? WHERE vote_id = ?`,
+        [value, existing.vote_id],
+      );
+    }
+  }
+
+  const countRows = await safeExecute(
+    `SELECT
+       COALESCE(SUM(value = 1), 0) AS upvotes,
+       COALESCE(SUM(value = -1), 0) AS downvotes,
+       COALESCE(SUM(value), 0) AS score
+     FROM question_votes
+     WHERE question_id = ?`,
+    [question.question_id],
+  );
+
+  const counts = countRows[0];
+  let userVote = 0;
+  if (existingRows.length > 0) {
+    const existingValue = Number(existingRows[0].value);
+    if (existingValue !== value) userVote = value;
+  } else {
+    userVote = value;
+  }
+
+  if (existingRows.length > 0 && Number(existingRows[0].value) === value) {
+    userVote = 0;
+  }
+
+  try {
+    await flagIfHeavilyDownvoted(
+      "question",
+      question.question_id,
+      Number(counts.score),
+    );
+  } catch (error) {
+    console.error("Failed to flag heavily downvoted question:", error);
+  }
+
+  return {
+    questionHash,
+    upvotes: Number(counts.upvotes),
+    downvotes: Number(counts.downvotes),
+    score: Number(counts.score),
+    userVote,
   };
 };
 
@@ -372,6 +532,7 @@ export const searchQuestionsSemanticService = async ({
   query,
   k,
   threshold,
+  userId = 0,
 }) => {
   const effectiveK = resolveK(k);
   const effectiveThreshold = resolveThreshold(threshold);
@@ -447,11 +608,23 @@ export const searchQuestionsSemanticService = async ({
        u.last_name AS lastName,
        (SELECT COUNT(*)
         FROM answers a
-        WHERE a.question_id = q.question_id) AS answerCount
+        WHERE a.question_id = q.question_id) AS answerCount,
+       COALESCE((SELECT SUM(v.value = 1)
+                 FROM question_votes v
+                 WHERE v.question_id = q.question_id), 0) AS upvotes,
+       COALESCE((SELECT SUM(v.value = -1)
+                 FROM question_votes v
+                 WHERE v.question_id = q.question_id), 0) AS downvotes,
+       COALESCE((SELECT SUM(v.value)
+                 FROM question_votes v
+                 WHERE v.question_id = q.question_id), 0) AS score,
+       COALESCE((SELECT v.value
+                 FROM question_votes v
+                 WHERE v.question_id = q.question_id AND v.user_id = ?), 0) AS userVote
      FROM questions q
      INNER JOIN users u ON q.user_id = u.user_id
      WHERE q.question_id IN (${placeholders})`,
-    questionIds,
+    [userId, ...questionIds],
   );
 
   const detailsMap = new Map(detailRows.map((row) => [row.id, row]));
@@ -467,6 +640,10 @@ export const searchQuestionsSemanticService = async ({
         title: q.title,
         content: q.content,
         answerCount: Number(q.answerCount),
+        upvotes: Number(q.upvotes),
+        downvotes: Number(q.downvotes),
+        score: Number(q.score),
+        userVote: Number(q.userVote),
         createdAt: q.createdAt,
         updatedAt: q.updatedAt,
         author: {

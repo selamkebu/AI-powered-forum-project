@@ -1,4 +1,10 @@
-import { db } from "../../../../db/config.js";
+import { db } from '../../../../db/config.js';
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../../utils/errors/index.js';
+import { flagIfHeavilyDownvoted } from '../../moderation/service/moderation.service.js';
 
 export const createAnswerService = async (questionId, userId, content) => {
   const connection = await db.getConnection();
@@ -103,4 +109,76 @@ export const createAnswerService = async (questionId, userId, content) => {
   } finally {
     connection.release();
   }
+};
+
+
+export const voteOnAnswerService = async ({ answerId, userId, value }) => {
+    if (!Number.isSafeInteger(answerId) || answerId < 1) {
+      throw new BadRequestError("answerId must be a positive integer");
+    }
+    if (value !== 1 && value !== -1) {
+      throw new BadRequestError("value must be 1 or -1");
+    }
+
+    const [answerRows] = await db.query(
+      'SELECT answer_id, user_id FROM answers WHERE answer_id = ?',
+      [answerId],
+    );
+    if (answerRows.length === 0) {
+      throw new NotFoundError("Answer not found");
+    }
+    if (Number(answerRows[0].user_id) === Number(userId)) {
+      throw new ForbiddenError("You cannot vote on your own answer");
+    }
+
+    const [existingRows] = await db.query(
+      'SELECT vote_id, value FROM answer_votes WHERE user_id = ? AND answer_id = ?',
+      [userId, answerId],
+    );
+
+    if (existingRows.length === 0) {
+      await db.query(
+        'INSERT INTO answer_votes (answer_id, user_id, value) VALUES (?, ?, ?)',
+        [answerId, userId, value],
+      );
+    } else if (Number(existingRows[0].value) === value) {
+      await db.query(
+        'DELETE FROM answer_votes WHERE vote_id = ?',
+        [existingRows[0].vote_id],
+      );
+    } else {
+      await db.query(
+        'UPDATE answer_votes SET value = ? WHERE vote_id = ?',
+        [value, existingRows[0].vote_id],
+      );
+    }
+
+    const [countRows] = await db.query(
+      `SELECT
+         COALESCE(SUM(value = 1), 0) AS upvotes,
+         COALESCE(SUM(value = -1), 0) AS downvotes,
+         COALESCE(SUM(value), 0) AS score
+       FROM answer_votes
+       WHERE answer_id = ?`,
+      [answerId],
+    );
+
+    const previousVote = existingRows[0]?.value;
+    const userVote =
+      previousVote === undefined || Number(previousVote) !== value ? value : 0;
+    const counts = countRows[0];
+
+    try {
+      await flagIfHeavilyDownvoted("answer", answerId, Number(counts.score));
+    } catch (error) {
+      console.error("Failed to flag heavily downvoted answer:", error);
+    }
+
+    return {
+      answerId,
+      upvotes: Number(counts.upvotes),
+      downvotes: Number(counts.downvotes),
+      score: Number(counts.score),
+      userVote,
+  };
 };

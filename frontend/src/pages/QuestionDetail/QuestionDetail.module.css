@@ -67,8 +67,41 @@ is loading */
 .extra {
   display: flex;
   justify-content: space-between;
-  width: 190px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 360px;
   margin-top: 30px;
+}
+.voteRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.voteButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  background-color: #f1f5f9;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  color: #64748b;
+  cursor: pointer;
+}
+.voteButtonActive {
+  color: #de6d27;
+  border-color: #e87c37;
+  background-color: #fff4ec;
+}
+.voteButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.voteError {
+  color: #ef4444;
+  font-size: 13px;
+  margin-top: 12px;
 }
 .extra button {
   padding: 10px;
@@ -109,6 +142,71 @@ is loading */
   font-size: 20px;
   margin: 20px 0;
 }
+.answerSort {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid #e5e5e5;
+  margin-bottom: 16px;
+}
+.answerSortLink {
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  font: inherit;
+}
+.answerSortLink:hover,
+.answerSortLinkActive {
+  color: #de6d27;
+}
+.answerSortLinkActive {
+  border-bottom-color: #e87c37;
+  font-weight: 600;
+}
+.answerSortLink:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.answerSortLink:focus-visible {
+  outline: 2px solid #e87c37;
+  outline-offset: 2px;
+}
+.answerRankingRefresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  margin: auto 0;
+  background: transparent;
+  color: #de6d27;
+  cursor: pointer;
+}
+.answerRankingRefresh:hover:not(:disabled) {
+  background: #fff4ec;
+}
+.answerRankingRefresh:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.answerRankingRefresh:focus-visible {
+  outline: 2px solid #e87c37;
+  outline-offset: 2px;
+}
+.answerRankingRefreshSpinning {
+  animation: dashboardSpin 0.85s linear infinite;
+}
+.answerSortError {
+  color: #ef4444;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
 /* when there is no answer */
 
 .noanswer {
@@ -129,6 +227,37 @@ is loading */
   border-radius: 15px;
   padding: 25px;
   margin-bottom: 20px;
+}
+.answerVoteRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.answerVoteButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  background-color: #f1f5f9;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  color: #64748b;
+  cursor: pointer;
+}
+.answerVoteButtonActive {
+  color: #de6d27;
+  border-color: #e87c37;
+  background-color: #fff4ec;
+}
+.answerVoteButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.answerVoteError {
+  color: #ef4444;
+  font-size: 13px;
 }
 
 /* post answer */

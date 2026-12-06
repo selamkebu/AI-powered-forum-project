@@ -15,6 +15,11 @@ export const getQuestionsValidation = [
     .isIn(["true", "false", "1", "0"])
     .withMessage("mine must be true or false"),
 
+  query("sortBy")
+    .optional()
+    .isIn(["recent", "popular"])
+    .withMessage("sortBy must be recent or popular"),
+
   query("page")
     .optional()
     .isInt({ min: 1 })
@@ -40,7 +45,22 @@ export const singleQuestionValidation = [
     .withMessage(
       "Question hash must be exactly 16 lowercase hexadecimal characters",
     ),
+  query("answerSort")
+    .optional()
+    .isIn(["newest", "recommended"])
+    .withMessage("answerSort must be newest or recommended"),
 
+  validationErrorHandler,
+];
+
+export const voteQuestionValidation = [
+  param("questionHash")
+    .isHexadecimal()
+    .isLength({ min: 16, max: 16 })
+    .withMessage("questionHash must be a 16-character hex string"),
+  body("value")
+    .isIn([1, -1])
+    .withMessage("value must be 1 or -1"),
   validationErrorHandler,
 ];
 

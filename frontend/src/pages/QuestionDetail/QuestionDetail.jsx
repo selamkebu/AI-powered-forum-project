@@ -4,21 +4,30 @@ import ReactMarkdown from "react-markdown";
 import MDEditor, { commands } from "@uiw/react-md-editor";
 import {
   ArrowLeft,
-  Share2,
   MessageSquare,
+  RefreshCw,
+  Share2,
   Sparkles,
   Bookmark,
 } from "lucide-react";
 import Avatar from "react-avatar";
 import {
+  FaRegThumbsUp,
+  FaThumbsUp,
+  FaRegThumbsDown,
+  FaThumbsDown,
+} from "react-icons/fa";
+import {
   getSingleQuestion,
   getRelatedQuestions,
   updateQuestion,
+  questionService,
 } from "../../services/question/question.service.js";
 import {
   assessAnswerFit,
   postAnswer,
   updateAnswer,
+  voteOnAnswer,
 } from "../../services/answer/answer.service.js";
 import {
   toggleBookmark,
@@ -28,11 +37,116 @@ import {
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./QuestionDetail.module.css";
 
+function AnswerCard({ answer, onVoteChange }) {
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const [voteState, setVoteState] = useState({
+    upvotes: Number(answer.upvotes) || 0,
+    downvotes: Number(answer.downvotes) || 0,
+    userVote: Number(answer.userVote) || 0,
+  });
+  const [isVoting, setIsVoting] = useState(false);
+  const [voteError, setVoteError] = useState("");
+  const isOwnAnswer = Number(answer.author?.id) === Number(user?.id);
+
+  async function handleVote(value) {
+    setVoteError("");
+    if (!isAuthenticated) {
+      navigate("/auth");
+      return;
+    }
+    if (isOwnAnswer) return;
+
+    setIsVoting(true);
+    try {
+      const result = await voteOnAnswer(answer.answerId ?? answer.id, value);
+      setVoteState({
+        upvotes: result.upvotes,
+        downvotes: result.downvotes,
+        userVote: result.userVote,
+      });
+      onVoteChange?.();
+    } catch (error) {
+      setVoteError(error.message || "Failed to record vote.");
+    } finally {
+      setIsVoting(false);
+    }
+  }
+
+  return (
+    <div className={styles.answer}>
+      <div className={styles.credentials}>
+        <div>
+          <Avatar name={fullName(answer.author)} size="40" round />
+        </div>
+        <div>
+          <p className={styles.name}>{fullName(answer.author)}</p>
+          <p className={styles.date}>Posted {formatDate(answer.createdAt)}</p>
+        </div>
+      </div>
+      <ReactMarkdown>{answer.content}</ReactMarkdown>
+      <div className={styles.answerVoteRow}>
+        <button
+          type="button"
+          className={`${styles.answerVoteButton} ${
+            voteState.userVote === 1 ? styles.answerVoteButtonActive : ""
+          }`}
+          onClick={() => handleVote(1)}
+          disabled={isVoting || isOwnAnswer}
+          aria-label="Upvote answer"
+          aria-pressed={voteState.userVote === 1}
+        >
+          {voteState.userVote === 1 ? (
+            <FaThumbsUp aria-hidden />
+          ) : (
+            <FaRegThumbsUp aria-hidden />
+          )}
+          <span>{voteState.upvotes}</span>
+        </button>
+        <button
+          type="button"
+          className={`${styles.answerVoteButton} ${
+            voteState.userVote === -1 ? styles.answerVoteButtonActive : ""
+          }`}
+          onClick={() => handleVote(-1)}
+          disabled={isVoting || isOwnAnswer}
+          aria-label="Downvote answer"
+          aria-pressed={voteState.userVote === -1}
+        >
+          {voteState.userVote === -1 ? (
+            <FaThumbsDown aria-hidden />
+          ) : (
+            <FaRegThumbsDown aria-hidden />
+          )}
+          <span>{voteState.downvotes}</span>
+        </button>
+        {voteError && (
+          <p className={styles.answerVoteError} role="alert">
+            {voteError}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function fullName(author) {
+  return `${author?.firstName ?? ""} ${author?.lastName ?? ""}`.trim();
+}
+
+function formatDate(date) {
+  return new Date(date).toLocaleDateString();
+}
+
 function QuestionDetail() {
   let { questionHash } = useParams();
   let navigate = useNavigate();
   let [question, setQuestion] = useState(null);
   let [answers, setAnswers] = useState([]);
+  let [answerSort, setAnswerSort] = useState("newest");
+  let [isSortingAnswers, setIsSortingAnswers] = useState(false);
+  let [answerSortError, setAnswerSortError] = useState("");
+  let [answerRankingIsStale, setAnswerRankingIsStale] = useState(false);
   let [related, setRelated] = useState([]);
   let [isLoading, setIsLoading] = useState(true);
   let [error, setError] = useState();
@@ -47,6 +161,13 @@ function QuestionDetail() {
   let [isChecking, setIsChecking] = useState(false);
   let [fitError, setFitError] = useState("");
   let [fitColor, setFitColor] = useState("");
+  let [voteState, setVoteState] = useState({
+    upvotes: 0,
+    downvotes: 0,
+    userVote: 0,
+  });
+  let [isVoting, setIsVoting] = useState(false);
+  let [voteError, setVoteError] = useState("");
 
   // --- EDIT QUESTION STATE ---
   let [isEditingQuestion, setIsEditingQuestion] = useState(false);
@@ -63,16 +184,18 @@ function QuestionDetail() {
   let [isBookmarked, setIsBookmarked] = useState(false);
   let [isBookmarkLoading, setIsBookmarkLoading] = useState(false);
 
-  let fullName = (author) => `${author.firstName} ${author.lastName}`.trim();
-  let formatDate = (date) => new Date(date).toLocaleDateString();
-
   useEffect(() => {
     async function mount() {
       setIsLoading(true);
       setError("");
       try {
-        const questionData = await getSingleQuestion(questionHash);
+        const questionData = await getSingleQuestion(questionHash, "newest");
         setQuestion(questionData.question);
+        setVoteState({
+          upvotes: Number(questionData.question.upvotes) || 0,
+          downvotes: Number(questionData.question.downvotes) || 0,
+          userVote: Number(questionData.question.userVote) || 0,
+        });
         setAnswers(questionData.answers ?? []);
 
         // Check if user has bookmarked this question
@@ -106,13 +229,56 @@ function QuestionDetail() {
     mount();
   }, [questionHash]);
 
-  let { user: currentUser } = useAuth();
+  let { user: currentUser, isAuthenticated } = useAuth();
 
-  let isOwnQuestion = question?.author.id === currentUser.id;
+  let isOwnQuestion = question?.author.id === currentUser?.id;
   let isAdmin = currentUser?.role === "admin";
   let canEditQuestion = isOwnQuestion || isAdmin;
 
   let canSubmit = answerText.trim().length >= 20;
+
+  async function handleAnswerSort(nextSort, forceRefresh = false) {
+    if ((!forceRefresh && nextSort === answerSort) || isSortingAnswers) return;
+
+    setIsSortingAnswers(true);
+    setAnswerSortError("");
+    try {
+      const questionData = await getSingleQuestion(questionHash, nextSort);
+      setAnswers(questionData.answers ?? []);
+      setAnswerSort(nextSort);
+      setAnswerRankingIsStale(false);
+    } catch (error) {
+      setAnswerSortError(error.message || "Could not sort answers.");
+    } finally {
+      setIsSortingAnswers(false);
+    }
+  }
+
+  async function handleVote(value) {
+    setVoteError("");
+    if (!isAuthenticated) {
+      navigate("/auth");
+      return;
+    }
+    if (isOwnQuestion) return;
+
+    setIsVoting(true);
+    try {
+      const result = await questionService.voteOnQuestion(
+        question.questionHash,
+        value,
+      );
+      setVoteState({
+        upvotes: result.upvotes,
+        downvotes: result.downvotes,
+        userVote: result.userVote,
+      });
+    } catch (error) {
+      setVoteError(error.message || "Failed to record vote.");
+    } finally {
+      setIsVoting(false);
+    }
+  }
 
   // on click of the post button the answer will be posted as an answer
   async function handlePostAnswer() {
@@ -287,6 +453,11 @@ function QuestionDetail() {
             <>
               <h1 className={`${styles.title}`}>{question.title}</h1>
               <ReactMarkdown>{question.content}</ReactMarkdown>
+              {voteError && (
+                <p className={`${styles.voteError}`} role="alert">
+                  {voteError}
+                </p>
+              )}
               {canEditQuestion && (
                 <button
                   onClick={() => {
@@ -304,6 +475,40 @@ function QuestionDetail() {
           )}
 
           <div className={`${styles.extra}`}>
+            <div className={`${styles.voteRow}`}>
+              <button
+                type="button"
+                className={`${styles.voteButton} ${
+                  voteState.userVote === 1 ? styles.voteButtonActive : ""
+                }`}
+                onClick={() => handleVote(1)}
+                disabled={isVoting || isOwnQuestion}
+                aria-label="Upvote question"
+              >
+                {voteState.userVote === 1 ? (
+                  <FaThumbsUp aria-hidden />
+                ) : (
+                  <FaRegThumbsUp aria-hidden />
+                )}
+                <span>{voteState.upvotes}</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.voteButton} ${
+                  voteState.userVote === -1 ? styles.voteButtonActive : ""
+                }`}
+                onClick={() => handleVote(-1)}
+                disabled={isVoting || isOwnQuestion}
+                aria-label="Downvote question"
+              >
+                {voteState.userVote === -1 ? (
+                  <FaThumbsDown aria-hidden />
+                ) : (
+                  <FaRegThumbsDown aria-hidden />
+                )}
+                <span>{voteState.downvotes}</span>
+              </button>
+            </div>
             <div className={`${styles.share}`}>
               <button type="button">
                 {" "}
@@ -368,6 +573,57 @@ function QuestionDetail() {
           <h2 className={`${styles.sectiontitle}`}>
             Community Answers ({answers.length})
           </h2>
+          <nav className={styles.answerSort} aria-label="Sort answers">
+            <button
+              type="button"
+              className={`${styles.answerSortLink} ${
+                answerSort === "newest" ? styles.answerSortLinkActive : ""
+              }`}
+              onClick={() => handleAnswerSort("newest")}
+              disabled={isSortingAnswers}
+              aria-current={answerSort === "newest" ? "true" : undefined}
+            >
+              Newest
+            </button>
+            <button
+              type="button"
+              className={`${styles.answerSortLink} ${
+                answerSort === "recommended" ? styles.answerSortLinkActive : ""
+              }`}
+              onClick={() => handleAnswerSort("recommended")}
+              disabled={isSortingAnswers}
+              aria-current={
+                answerSort === "recommended" ? "true" : undefined
+              }
+            >
+              Recommended
+            </button>
+            {answerSort === "recommended" && answerRankingIsStale && (
+              <button
+                type="button"
+                className={styles.answerRankingRefresh}
+                onClick={() => handleAnswerSort("recommended", true)}
+                disabled={isSortingAnswers}
+                aria-label="Refresh recommended answer ranking"
+                title="Refresh recommended answer ranking"
+              >
+                <RefreshCw
+                  size={16}
+                  className={
+                    isSortingAnswers
+                      ? styles.answerRankingRefreshSpinning
+                      : undefined
+                  }
+                  aria-hidden
+                />
+              </button>
+            )}
+          </nav>
+          {answerSortError && (
+            <p className={styles.answerSortError} role="alert">
+              {answerSortError}
+            </p>
+          )}
           {answers.length === 0 ? (
             <div className={`${styles.noanswer}`}>
               <MessageSquare size={25} />
@@ -383,25 +639,11 @@ function QuestionDetail() {
                 givenanswers.author.id === currentUser.id || isAdmin;
 
               return (
-                <div key={givenanswers.id} className={`${styles.answer}`}>
-                  <div className={`${styles.credentials}`}>
-                    <div>
-                      <Avatar
-                        name={fullName(givenanswers.author)}
-                        size="40"
-                        round
-                      />
-                    </div>
-                    <div>
-                      <p className={`${styles.name}`}>
-                        {fullName(givenanswers.author)}
-                      </p>
-                      <p className={`${styles.date}`}>
-                        Posted {formatDate(givenanswers.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-
+                <div key={givenanswers.id}>
+                  <AnswerCard
+                    answer={givenanswers}
+                    onVoteChange={() => setAnswerRankingIsStale(true)}
+                  />
                   {editingAnswerId === givenanswers.id ? (
                     <div>
                       <textarea
@@ -436,21 +678,18 @@ function QuestionDetail() {
                       </div>
                     </div>
                   ) : (
-                    <div>
-                      <ReactMarkdown>{givenanswers.content}</ReactMarkdown>
-                      {canEditAnswer && (
-                        <button
-                          onClick={() => {
-                            setEditingAnswerId(givenanswers.id);
-                            setEditAnswerContent(givenanswers.content);
-                          }}
-                          className={`${styles.fitButton}`}
-                          style={{ marginTop: "15px" }}
-                        >
-                          Edit Answer
-                        </button>
-                      )}
-                    </div>
+                    canEditAnswer && (
+                      <button
+                        onClick={() => {
+                          setEditingAnswerId(givenanswers.id);
+                          setEditAnswerContent(givenanswers.content);
+                        }}
+                        className={`${styles.fitButton}`}
+                        style={{ marginTop: "15px" }}
+                      >
+                        Edit Answer
+                      </button>
+                    )
                   )}
                 </div>
               );

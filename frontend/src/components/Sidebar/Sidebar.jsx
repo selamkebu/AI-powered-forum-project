@@ -5,6 +5,7 @@ import {
   MessageSquare,
   FileText,
   Bookmark,
+  ShieldAlert,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./Sidebar.module.css";
@@ -16,13 +17,24 @@ import styles from "./Sidebar.module.css";
 const NAV_ITEMS = [
   { icon: LayoutDashboard, label: "Home", path: "/dashboard" },
   { icon: MessageSquare, label: "Your Topics", path: "/my-questions" },
-  { icon: Bookmark, label: "Saved", path: "/saved" }, // <-- ADDED
+  { icon: Bookmark, label: "Saved", path: "/saved" },
   { icon: FileText, label: "Knowledge Base", path: "/rag-documents" },
 ];
 
 export default function Sidebar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const navItems =
+    user?.role === "admin"
+      ? [
+          ...NAV_ITEMS,
+          {
+            icon: ShieldAlert,
+            label: "Moderation",
+            path: "/admin/moderation",
+          },
+        ]
+      : NAV_ITEMS;
 
   return (
     <aside className={styles.sidebar}>
@@ -54,7 +66,7 @@ export default function Sidebar() {
 
       <nav className={styles.sidebar__nav} aria-label="Main navigation">
         <p className={styles.sidebar__navLabel}>Navigate</p>
-        {NAV_ITEMS.map((item) => (
+        {navItems.map((item) => (
           <div key={item.path} className={styles["sidebar__nav-item-wrapper"]}>
             <NavLink
               to={item.path}
