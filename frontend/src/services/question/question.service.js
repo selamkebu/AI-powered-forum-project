@@ -82,15 +82,16 @@ function handleQuestionError(error) {
   switch (status) {
     case 400:
       return new Error(backendMessage || "Invalid request.");
-
     case 401:
       return new Error("Please log in to continue.");
-
+    case 403:
+      return new Error(
+        backendMessage || "You are not authorized to perform this action.",
+      );
     case 500:
       return new Error(
         "Something went wrong on our end. Please try again later.",
       );
-
     default:
       return new Error(backendMessage || "An unexpected error occurred.");
   }
@@ -110,6 +111,20 @@ async function getRelatedQuestions(questionHash) {
   return response.data;
 }
 
+// NEW: Update an existing question (Owner or Admin only)
+async function updateQuestion(questionHash, title, content) {
+  try {
+    const response = await apiClient.put(`/api/questions/${questionHash}`, {
+      title,
+      content,
+    });
+    return response.data;
+  } catch (error) {
+    throw handleQuestionError(error);
+  }
+}
+
+// NEW: Vote on a question (upvote/downvote)
 async function voteOnQuestion(questionHash, value) {
   try {
     const response = await apiClient.post(
@@ -122,11 +137,17 @@ async function voteOnQuestion(questionHash, value) {
   }
 }
 
-export { getRelatedQuestions, getSingleQuestion };
+export {
+  getRelatedQuestions,
+  getSingleQuestion,
+  updateQuestion,
+  voteOnQuestion,
+};
 
 export const questionService = {
   getQuestions,
   searchQuestionsSemantic,
   createQuestion,
+  updateQuestion,
   voteOnQuestion,
 };

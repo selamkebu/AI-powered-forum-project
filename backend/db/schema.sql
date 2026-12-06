@@ -14,7 +14,7 @@ CREATE TABLE `users` (
     `last_name` VARCHAR(50) NOT NULL,
     `email` VARCHAR(320) NOT NULL UNIQUE,
     `password_hash` VARCHAR(255) NOT NULL,
-    `role` VARCHAR(20) NOT NULL DEFAULT 'user', -- ADDED: Role for admin permissions
+    `role` VARCHAR(20) NOT NULL DEFAULT 'user',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CHECK (`email` = LOWER(`email`)),
@@ -25,15 +25,14 @@ CREATE TABLE `users` (
 -- -----------------------------------------------------------------------------
 -- 2. Questions Table
 -- Stores the main questions posted by users.
--- Supports full-text search on title and content for exact match search.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `questions`;
 CREATE TABLE `questions` (
     `question_id` INT AUTO_INCREMENT PRIMARY KEY,
-    `question_hash` CHAR(16) NOT NULL UNIQUE, -- Used for /question/:hash routing
+    `question_hash` CHAR(16) NOT NULL UNIQUE,
     `user_id` INT NOT NULL,
     `title` VARCHAR(255) NOT NULL,
-    `content` TEXT NOT NULL, -- Detailed content including code sections
+    `content` TEXT NOT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CHECK (CHAR_LENGTH(`title`) >= 5),
@@ -44,7 +43,6 @@ CREATE TABLE `questions` (
     INDEX `idx_questions_user_id` (`user_id`),
     INDEX `idx_questions_created_at` (`created_at`),
     
-    -- Full-text search index for exact match search mode
     FULLTEXT KEY `ft_questions_search` (`title`, `content`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -52,15 +50,14 @@ CREATE TABLE `questions` (
 
 -- -----------------------------------------------------------------------------
 -- 3. Question Vectors Table
--- Stores embeddings for the AI Semantic Search feature (Gemini default model).
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `question_vectors`;
 CREATE TABLE `question_vectors` (
     `vector_id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `question_id` INT NOT NULL,
-    `source_text` TEXT NOT NULL, -- Text used to generate the embedding
-    `embedding` JSON NOT NULL,   -- Gemini embedding vector
-    `status` VARCHAR(20) DEFAULT 'ready', -- e.g., 'ready', 'pending', 'failed'
+    `source_text` TEXT NOT NULL,
+    `embedding` JSON NOT NULL,
+    `status` VARCHAR(20) DEFAULT 'ready',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (`question_id`) REFERENCES `questions`(`question_id`) ON DELETE CASCADE,
@@ -69,14 +66,13 @@ CREATE TABLE `question_vectors` (
 
 -- -----------------------------------------------------------------------------
 -- 4. Answers Table
--- Stores answers to questions.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `answers`;
 CREATE TABLE `answers` (
     `answer_id` INT AUTO_INCREMENT PRIMARY KEY,
     `question_id` INT NOT NULL,
     `user_id` INT NOT NULL,
-    `content` TEXT NOT NULL, -- Content including code sections
+    `content` TEXT NOT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     
@@ -136,6 +132,23 @@ CREATE TABLE `document_chunk_vectors` (
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (`chunk_id`) REFERENCES `document_chunks`(`chunk_id`) ON DELETE CASCADE,
     UNIQUE KEY `uniq_chunk_vectors_chunk_id` (`chunk_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 6. Bookmarks Table (ADDED)
+-- Stores questions saved by users for later.
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `bookmarks`;
+CREATE TABLE `bookmarks` (
+    `bookmark_id` INT AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT NOT NULL,
+    `question_id` INT NOT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`) ON DELETE CASCADE,
+    FOREIGN KEY (`question_id`) REFERENCES `questions`(`question_id`) ON DELETE CASCADE,
+    
+    UNIQUE KEY `unique_user_question_bookmark` (`user_id`, `question_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

@@ -12,8 +12,9 @@ import Auth from "./pages/Auth/Auth";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import Landing from "./pages/Landing/Landing";
 import PostQuestion from "./pages/PostQuestion/PostQuestion";
-import MyQuestions from './pages/MyQuestions/MyQuestions';
+import MyQuestions from "./pages/MyQuestions/MyQuestions";
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
+import SavedQuestions from "./pages/SavedQuestions/SavedQuestions";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
 import AdminModeration from "./pages/AdminModeration/AdminModeration";
 
@@ -61,10 +62,18 @@ function App() {
               }
             />
             <Route
+              path="/saved"
+              element={
+                <ProtectedRoute>
+                  <SavedQuestions />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/rag-documents"
               element={
                 <ProtectedRoute>
-                  <RagDocuments/>
+                  <RagDocuments />
                 </ProtectedRoute>
               }
             />
