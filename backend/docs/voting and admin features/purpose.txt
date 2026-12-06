@@ -1,0 +1,12 @@
+Why Voting, Flagging and Admin Review
+Dec 1, 2026 · @selam
+1. Voting: the community judges quality
+Voting lets every user rate content, so you don't have to read every answer to know which ones are good. An upvote counts +1 and a downvote counts -1, and the sum is the score.
+Voting alone only ranks content. A bad answer still sits on the page, just lower down.
+2. Flagging: turning a low score into a to-do for moderators
+A very low score is a warning sign: the content may be spam, abusive or dangerous. Admins can't watch every post's score, so the system watches for them. When a score reaches the threshold (for example -5), the item is added to a review queue.
+Without flagging, an admin would have to hunt for bad content, and most of it would never be seen.
+3. Admin review: a human makes the final call
+Votes only say that people disliked something. They don't prove it breaks the rules, so the system never deletes content automatically. The admin reads the item and chooses one of two actions:
+• Dismiss: the content is fine and stays visible. The flag is marked dismissed.
+• Remove: the content is harmful or spam and is permanently deleted.
