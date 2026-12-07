@@ -34,17 +34,18 @@ is loading */
 
 /* question and related questions */
 .top {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 2.8fr) minmax(220px, 1fr);
+  gap: 24px;
   margin: 30px 0 70px;
 }
 
 .question {
   background-color: white;
-  margin-right: 25px;
   border-radius: 15px;
   padding: 25px;
   border: 1px solid rgb(229, 229, 229);
-  width: 70%;
+  min-width: 0;
 }
 .credentials {
   display: flex;
@@ -66,11 +67,11 @@ is loading */
 }
 .extra {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  max-width: 360px;
+  gap: 8px;
+  width: 100%;
   margin-top: 30px;
 }
 .voteRow {
@@ -103,6 +104,137 @@ is loading */
   font-size: 13px;
   margin-top: 12px;
 }
+.questionManagementActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.extra .questionManagementActions button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 8px;
+}
+.extra .questionManagementActions .editIconButton {
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+.extra .questionManagementActions .deleteIconButton {
+  background-color: #fff5f5;
+  border: 1px solid #fecaca;
+}
+.contentActions,
+.answerActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.editedLabel {
+  margin-top: 8px;
+  color: #64748b;
+  font-size: 12px;
+}
+.answerEditForm {
+  margin-top: 8px;
+}
+.editMarkdownEditor {
+  margin: 10px 0;
+}
+.editIconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #f1f5f9;
+  color: #475569;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.editIconButton:hover {
+  background-color: #e2e8f0;
+  border-color: #cbd5e1;
+}
+.editIconButton:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+}
+.deleteIconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background-color: #fff5f5;
+  color: #dc2626;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.deleteIconButton:hover:not(:disabled) {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+}
+.deleteIconButton:focus-visible {
+  outline: 2px solid #dc2626;
+  outline-offset: 2px;
+}
+.deleteIconButton:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.deleteError {
+  margin-top: 8px;
+  color: #b91c1c;
+  font-size: 13px;
+}
+.contentActions,
+.answerActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.deleteIconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background-color: #fff5f5;
+  color: #dc2626;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.deleteIconButton:hover:not(:disabled) {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+}
+.deleteIconButton:focus-visible {
+  outline: 2px solid #dc2626;
+  outline-offset: 2px;
+}
+.deleteIconButton:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.deleteError {
+  margin-top: 8px;
+  color: #b91c1c;
+  font-size: 13px;
+}
 .extra button {
   padding: 10px;
   background-color: #f1f5f9;
@@ -111,7 +243,7 @@ is loading */
   display: flex;
 }
 .related {
-  width: 25%;
+  min-width: 0;
 }
 .relatedQuestion {
   background-color: white;
@@ -134,6 +266,69 @@ is loading */
   font-size: 20px;
   font-weight: 600;
   margin-bottom: 25px;
+}
+.extra .contributeButton {
+  padding: 8px 20px;
+  background-color: #e87c37;
+  color: white;
+  border: 1px solid #de6d27;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.share {
+  position: relative;
+}
+.extra .share button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  background-color: #f1f5f9;
+  cursor: pointer;
+}
+.shareMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 10;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  background-color: white;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 14%);
+}
+.extra .share .shareMenuItem {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background-color: white;
+  color: #334155;
+  white-space: nowrap;
+}
+.extra .share .shareMenuItem:hover:not(:disabled) {
+  background-color: #f1f5f9;
+  color: #de6d27;
+}
+.extra .share button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.extra .share button:focus-visible {
+  outline: 2px solid #e87c37;
+  outline-offset: 2px;
+}
+.shareFeedback {
+  margin-top: 10px;
+  color: #15803d;
+  font-size: 13px;
+}
+.shareFeedbackError {
+  color: #b91c1c;
 }
 
 /* community answers  */
@@ -266,6 +461,7 @@ is loading */
   border: 1px solid #e5e5e5;
   border-radius: 15px;
   padding: 0 25px 25px;
+  scroll-margin-top: 24px;
 }
 
 .postError {
@@ -274,11 +470,21 @@ is loading */
   margin-bottom: 20px;
 }
 
+.postSuccess {
+  color: #15803d;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
 .fitCheck {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
   font-size: 12px;
   justify-content: space-between;
-  width: 560px;
+  width: 100%;
+  max-width: 560px;
   margin: 15px 0;
 }
 .fitButton {
@@ -348,4 +554,84 @@ is loading */
   background-color: #f09d69;
   border: 1px solid #e38952;
   cursor: not-allowed;
+}
+.submitAnswerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 155px;
+  min-height: 42px;
+  padding: 11px 18px;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  background: var(--primary);
+  color: white;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.submitAnswerButton:hover:not(:disabled) {
+  background: var(--primary-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+.submitAnswerButton:active:not(:disabled) {
+  transform: translateY(0);
+}
+.submitAnswerButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.submitAnswerButton:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin: 24px 0 48px;
+  }
+
+  .question {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .top {
+    margin: 18px 0 32px;
+  }
+
+  .question,
+  .answer {
+    padding: 16px;
+  }
+
+  .credentials {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .question h1 {
+    font-size: 18px;
+  }
+
+  .contibute {
+    padding: 0 12px 16px;
+  }
+
+  .answerSort {
+    gap: 14px;
+  }
+
+  .noanswer {
+    padding: 36px 12px;
+    margin-bottom: 32px;
+  }
 }

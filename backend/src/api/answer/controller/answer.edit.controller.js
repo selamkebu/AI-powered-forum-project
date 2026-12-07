@@ -1,5 +1,8 @@
 import { StatusCodes } from "http-status-codes";
-import { updateAnswerService } from "../service/answer.edit.service.js";
+import {
+  deleteAnswerService,
+  updateAnswerService,
+} from "../service/answer.edit.service.js";
 
 export const updateAnswerController = async (req, res, next) => {
   try {
@@ -19,6 +22,24 @@ export const updateAnswerController = async (req, res, next) => {
       success: true,
       message: "Answer updated successfully",
       data: updatedAnswer,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteAnswerController = async (req, res, next) => {
+  try {
+    const data = await deleteAnswerService({
+      answerId: Number(req.params.id),
+      userId: req.user.id,
+      userRole: req.user.role,
+    });
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: "Answer deleted successfully",
+      data,
     });
   } catch (error) {
     next(error);

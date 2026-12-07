@@ -1,5 +1,8 @@
 import { safeExecute } from "../../../../db/config.js";
-import { NotFoundError } from "../../../utils/errors/index.js";
+import {
+  ForbiddenError,
+  NotFoundError,
+} from "../../../utils/errors/index.js";
 import { StatusCodes } from "http-status-codes";
 import { saveQuestionEmbedding } from "./vector.service.js";
 
@@ -76,4 +79,36 @@ export const updateQuestionService = async ({
       lastName: question.authorLastName,
     },
   };
+};
+
+export const deleteQuestionService = async ({
+  questionHash,
+  userId,
+  userRole,
+}) => {
+  const questionRows = await safeExecute(
+    `SELECT question_id, user_id
+     FROM questions
+     WHERE question_hash = ?
+     LIMIT 1`,
+    [questionHash],
+  );
+
+  if (questionRows.length === 0) {
+    throw new NotFoundError("Question not found");
+  }
+
+  const question = questionRows[0];
+  const isOwner = Number(question.user_id) === Number(userId);
+  const isAdmin = String(userRole || "").trim().toLowerCase() === "admin";
+
+  if (!isOwner && !isAdmin) {
+    throw new ForbiddenError("You are not authorized to delete this question");
+  }
+
+  await safeExecute("DELETE FROM questions WHERE question_id = ?", [
+    question.question_id,
+  ]);
+
+  return { questionHash };
 };

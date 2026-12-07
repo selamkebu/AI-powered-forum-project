@@ -119,3 +119,18 @@
     outline-offset: 3px;
     border-radius: var(--radius-sm);
 }
+
+@media (max-width: 768px) {
+    .layout__content {
+        margin-left: 0;
+    }
+
+    .layout__main {
+        padding: var(--spacing-md) var(--spacing-md) calc(76px + var(--spacing-lg));
+    }
+
+    .layout__footer-content {
+        padding-left: var(--spacing-md);
+        padding-right: var(--spacing-md);
+    }
+}

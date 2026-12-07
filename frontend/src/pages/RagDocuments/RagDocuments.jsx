@@ -215,7 +215,9 @@ const RagDocuments = () => {
     try {
       const response = await listDocuments();
       const payload = unwrapApiPayload(response);
-      const list = normalizeDocuments(payload);
+      const list = normalizeDocuments(payload).filter(
+        (doc) => getDocumentStatus(doc) !== "failed"
+      );
 
       setDocuments(list);
 
@@ -403,26 +405,24 @@ const RagDocuments = () => {
         throw new Error("The server returned an invalid upload response.");
       }
 
-      // Add the document even if processing failed.
-      // The backend returns failed documents instead of throwing.
-      if (newDocId !== null) {
-        setDocuments((previousDocuments) => [
-          newDoc,
-          ...previousDocuments.filter(
-            (doc) => !sameId(getDocumentId(doc), newDocId)
-          ),
-        ]);
-
-        setSelectedDocId(newDocId);
-      } else {
-        await loadDocuments(true);
-      }
-
       if (getDocumentStatus(newDoc) === "failed") {
         setUploadError(
           newDoc.error_message || "PDF processing failed."
         );
       } else {
+        if (newDocId !== null) {
+          setDocuments((previousDocuments) => [
+            newDoc,
+            ...previousDocuments.filter(
+              (doc) => !sameId(getDocumentId(doc), newDocId)
+            ),
+          ]);
+
+          setSelectedDocId(newDocId);
+        } else {
+          await loadDocuments(true);
+        }
+
         setSelectedFile(null);
 
         if (fileInputRef.current) {

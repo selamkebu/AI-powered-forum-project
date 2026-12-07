@@ -1,5 +1,8 @@
 import express from "express";
-import { updateQuestionController } from "../controller/question.edit.controller.js";
+import {
+  deleteQuestionController,
+  updateQuestionController,
+} from "../controller/question.edit.controller.js";
 import { updateQuestionValidation } from "../validations/question.edit.validation.js";
 import { authenticateUser } from "../../../middleware/authentication.js";
 import {
@@ -125,5 +128,12 @@ router.put(
   authenticateUser,
   updateQuestionValidation,
   updateQuestionController,
+);
+
+router.delete(
+  "/:questionHash",
+  authenticateUser,
+  singleQuestionValidation,
+  deleteQuestionController,
 );
 export default router;

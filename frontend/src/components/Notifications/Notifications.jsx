@@ -103,7 +103,10 @@ export default function Notifications() {
       setIsOpen(false);
 
       if (notification.questionHash) {
-        navigate(`/question/${notification.questionHash}`);
+        const answerAnchor = notification.answerId
+          ? `#answer-${notification.answerId}`
+          : "";
+        navigate(`/question/${notification.questionHash}${answerAnchor}`);
       }
     } catch (err) {
       console.error("Unable to open notification:", err);

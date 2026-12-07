@@ -1,5 +1,8 @@
 import { safeExecute } from "../../../../db/config.js";
-import { NotFoundError } from "../../../utils/errors/index.js";
+import {
+  ForbiddenError,
+  NotFoundError,
+} from "../../../utils/errors/index.js";
 import { StatusCodes } from "http-status-codes";
 
 export const updateAnswerService = async ({
@@ -68,4 +71,33 @@ export const updateAnswerService = async ({
       lastName: answer.authorLastName,
     },
   };
+};
+
+export const deleteAnswerService = async ({
+  answerId,
+  userId,
+  userRole,
+}) => {
+  const answerRows = await safeExecute(
+    `SELECT user_id
+     FROM answers
+     WHERE answer_id = ?
+     LIMIT 1`,
+    [answerId],
+  );
+
+  if (answerRows.length === 0) {
+    throw new NotFoundError("Answer not found");
+  }
+
+  const isOwner = Number(answerRows[0].user_id) === Number(userId);
+  const isAdmin = String(userRole || "").trim().toLowerCase() === "admin";
+
+  if (!isOwner && !isAdmin) {
+    throw new ForbiddenError("You are not authorized to delete this answer");
+  }
+
+  await safeExecute("DELETE FROM answers WHERE answer_id = ?", [answerId]);
+
+  return { id: Number(answerId) };
 };
