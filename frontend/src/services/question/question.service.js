@@ -124,6 +124,17 @@ async function updateQuestion(questionHash, title, content) {
   }
 }
 
+async function deleteQuestion(questionHash) {
+  try {
+    const response = await apiClient.delete(
+      `/api/questions/${encodeURIComponent(questionHash)}`,
+    );
+    return response.data.data;
+  } catch (error) {
+    throw handleQuestionError(error);
+  }
+}
+
 // NEW: Vote on a question (upvote/downvote)
 async function voteOnQuestion(questionHash, value) {
   try {
@@ -141,6 +152,7 @@ export {
   getRelatedQuestions,
   getSingleQuestion,
   updateQuestion,
+  deleteQuestion,
   voteOnQuestion,
 };
 
@@ -149,5 +161,6 @@ export const questionService = {
   searchQuestionsSemantic,
   createQuestion,
   updateQuestion,
+  deleteQuestion,
   voteOnQuestion,
 };

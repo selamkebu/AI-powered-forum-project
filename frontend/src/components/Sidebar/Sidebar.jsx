@@ -6,6 +6,7 @@ import {
   FileText,
   Bookmark,
   ShieldAlert,
+  SquarePen,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./Sidebar.module.css";
@@ -94,6 +95,32 @@ export default function Sidebar() {
             </NavLink>
           </div>
         ))}
+        <NavLink
+          to="/questions/ask"
+          aria-label="New question"
+          title="New question"
+          className={({ isActive }) =>
+            `${styles.sidebar__link} ${styles.sidebar__mobileAsk} ${
+              isActive
+                ? styles["sidebar__link--active"]
+                : styles["sidebar__link--inactive"]
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <SquarePen
+                size={18}
+                className={`${styles.sidebar__icon} ${
+                  isActive
+                    ? styles["sidebar__icon--active"]
+                    : styles["sidebar__icon--inactive"]
+                }`}
+              />
+              <span>Ask</span>
+            </>
+          )}
+        </NavLink>
       </nav>
 
       <div className={styles.sidebar__footer}>

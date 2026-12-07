@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import MDEditor, { commands } from "@uiw/react-md-editor";
 import {
@@ -7,8 +7,12 @@ import {
   MessageSquare,
   RefreshCw,
   Share2,
+  Copy,
   Sparkles,
   Bookmark,
+  Pencil,
+  Send,
+  Trash2,
 } from "lucide-react";
 import Avatar from "react-avatar";
 import {
@@ -21,12 +25,14 @@ import {
   getSingleQuestion,
   getRelatedQuestions,
   updateQuestion,
+  deleteQuestion,
   questionService,
 } from "../../services/question/question.service.js";
 import {
   assessAnswerFit,
   postAnswer,
   updateAnswer,
+  deleteAnswer,
   voteOnAnswer,
 } from "../../services/answer/answer.service.js";
 import {
@@ -37,7 +43,7 @@ import {
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./QuestionDetail.module.css";
 
-function AnswerCard({ answer, onVoteChange }) {
+function AnswerCard({ answer, onVoteChange, children }) {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [voteState, setVoteState] = useState({
@@ -85,6 +91,9 @@ function AnswerCard({ answer, onVoteChange }) {
         </div>
       </div>
       <ReactMarkdown>{answer.content}</ReactMarkdown>
+      {wasEdited(answer) && (
+        <p className={styles.editedLabel}>Edited</p>
+      )}
       <div className={styles.answerVoteRow}>
         <button
           type="button"
@@ -126,6 +135,7 @@ function AnswerCard({ answer, onVoteChange }) {
           </p>
         )}
       </div>
+      {children}
     </div>
   );
 }
@@ -138,9 +148,20 @@ function formatDate(date) {
   return new Date(date).toLocaleDateString();
 }
 
+function wasEdited(item) {
+  if (item?.wasEdited) return true;
+
+  const createdAt = new Date(item?.createdAt).getTime();
+  const updatedAt = new Date(item?.updatedAt).getTime();
+  return Number.isFinite(createdAt) && updatedAt > createdAt;
+}
+
 function QuestionDetail() {
   let { questionHash } = useParams();
+  let location = useLocation();
   let navigate = useNavigate();
+  let contributeSectionRef = useRef(null);
+  let shareMenuRef = useRef(null);
   let [question, setQuestion] = useState(null);
   let [answers, setAnswers] = useState([]);
   let [answerSort, setAnswerSort] = useState("newest");
@@ -155,6 +176,14 @@ function QuestionDetail() {
   let [answerText, setAnswerText] = useState("");
   let [isPosting, setIsPosting] = useState(false);
   let [postError, setPostError] = useState("");
+  let [postSuccess, setPostSuccess] = useState(false);
+
+  useEffect(() => {
+    if (!postSuccess) return;
+
+    const timeoutId = window.setTimeout(() => setPostSuccess(false), 4000);
+    return () => window.clearTimeout(timeoutId);
+  }, [postSuccess]);
 
   //check if answer is fit for the question
   let [fitResult, setFitResult] = useState(null);
@@ -174,15 +203,52 @@ function QuestionDetail() {
   let [editTitle, setEditTitle] = useState("");
   let [editContent, setEditContent] = useState("");
   let [questionError, setQuestionError] = useState("");
+  let [questionDeleteError, setQuestionDeleteError] = useState("");
+  let [isDeletingQuestion, setIsDeletingQuestion] = useState(false);
 
   // --- EDIT ANSWER STATE ---
   let [editingAnswerId, setEditingAnswerId] = useState(null);
   let [editAnswerContent, setEditAnswerContent] = useState("");
   let [answerError, setAnswerError] = useState("");
+  let [answerDeleteError, setAnswerDeleteError] = useState("");
+  let [answerDeleteErrorId, setAnswerDeleteErrorId] = useState(null);
+  let [deletingAnswerId, setDeletingAnswerId] = useState(null);
 
   // --- BOOKMARK STATE ---
   let [isBookmarked, setIsBookmarked] = useState(false);
   let [isBookmarkLoading, setIsBookmarkLoading] = useState(false);
+  let [isSharing, setIsSharing] = useState(false);
+  let [isShareMenuOpen, setIsShareMenuOpen] = useState(false);
+  let [shareStatus, setShareStatus] = useState("");
+  let [shareError, setShareError] = useState(false);
+
+  useEffect(() => {
+    if (!isShareMenuOpen) return;
+
+    function closeShareMenu(event) {
+      if (!shareMenuRef.current?.contains(event.target)) {
+        setIsShareMenuOpen(false);
+      }
+    }
+
+    function closeShareMenuOnEscape(event) {
+      if (event.key === "Escape") setIsShareMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", closeShareMenu);
+    document.addEventListener("keydown", closeShareMenuOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeShareMenu);
+      document.removeEventListener("keydown", closeShareMenuOnEscape);
+    };
+  }, [isShareMenuOpen]);
+
+  useEffect(() => {
+    if (!shareStatus) return;
+
+    const timeoutId = window.setTimeout(() => setShareStatus(""), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [shareStatus]);
 
   useEffect(() => {
     async function mount() {
@@ -229,10 +295,23 @@ function QuestionDetail() {
     mount();
   }, [questionHash]);
 
+  useEffect(() => {
+    if (isLoading) return;
+
+    const answerId = location.hash.match(/^#answer-(\d+)$/)?.[1];
+    if (!answerId) return;
+
+    document.getElementById(`answer-${answerId}`)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [location.hash, answers, isLoading]);
+
   let { user: currentUser, isAuthenticated } = useAuth();
 
-  let isOwnQuestion = question?.author.id === currentUser?.id;
-  let isAdmin = currentUser?.role === "admin";
+  let isOwnQuestion =
+    Number(question?.author?.id) === Number(currentUser?.id);
+  let isAdmin = String(currentUser?.role || "").toLowerCase() === "admin";
   let canEditQuestion = isOwnQuestion || isAdmin;
 
   let canSubmit = answerText.trim().length >= 20;
@@ -283,11 +362,14 @@ function QuestionDetail() {
   // on click of the post button the answer will be posted as an answer
   async function handlePostAnswer() {
     setIsPosting(true);
+    setPostError("");
+    setPostSuccess(false);
     try {
       const newAnswer = await postAnswer(question.id, answerText);
       setAnswers((prev) => [...prev, newAnswer]);
       setAnswerText("");
       setFitResult(null);
+      setPostSuccess(true);
     } catch (err) {
       setPostError("Failed to post answer. Please try again.");
     } finally {
@@ -321,16 +403,39 @@ function QuestionDetail() {
   async function handleQuestionSave() {
     setQuestionError("");
     try {
-      await updateQuestion(questionHash, editTitle, editContent);
+      const response = await updateQuestion(questionHash, editTitle, editContent);
+      const updatedQuestion = response?.data ?? response;
       setQuestion((prev) => ({
         ...prev,
         title: editTitle,
         content: editContent,
+        updatedAt: updatedQuestion?.updatedAt ?? prev.updatedAt,
+        wasEdited: true,
       }));
       setIsEditingQuestion(false);
-      alert("Question updated successfully!");
     } catch (err) {
       setQuestionError(err.message);
+    }
+  }
+
+  async function handleQuestionDelete() {
+    if (
+      !window.confirm(
+        "Delete this question and all its answers? This action cannot be undone.",
+      )
+    ) {
+      return;
+    }
+
+    setQuestionDeleteError("");
+    setIsDeletingQuestion(true);
+    try {
+      await deleteQuestion(questionHash);
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setQuestionDeleteError(error.message || "Failed to delete question.");
+    } finally {
+      setIsDeletingQuestion(false);
     }
   }
 
@@ -338,16 +443,49 @@ function QuestionDetail() {
   async function handleAnswerSave(answerId) {
     setAnswerError("");
     try {
-      await updateAnswer(answerId, editAnswerContent);
+      const updatedAnswer = await updateAnswer(answerId, editAnswerContent);
       setAnswers((prev) =>
         prev.map((ans) =>
-          ans.id === answerId ? { ...ans, content: editAnswerContent } : ans,
+          Number(ans.id) === Number(answerId)
+            ? {
+                ...ans,
+                content: editAnswerContent,
+                updatedAt: updatedAnswer?.updatedAt ?? ans.updatedAt,
+                wasEdited: true,
+              }
+            : ans,
         ),
       );
       setEditingAnswerId(null);
-      alert("Answer updated successfully!");
     } catch (err) {
       setAnswerError(err.message);
+    }
+  }
+
+  async function handleAnswerDelete(answerId) {
+    if (deletingAnswerId !== null) return;
+    if (!window.confirm("Delete this answer? This action cannot be undone.")) {
+      return;
+    }
+
+    setAnswerDeleteError("");
+    setAnswerDeleteErrorId(null);
+    setDeletingAnswerId(answerId);
+    try {
+      await deleteAnswer(answerId);
+      setAnswers((previous) =>
+        previous.filter((answer) => Number(answer.id) !== Number(answerId)),
+      );
+      setAnswerRankingIsStale(true);
+      if (Number(editingAnswerId) === Number(answerId)) {
+        setEditingAnswerId(null);
+        setEditAnswerContent("");
+      }
+    } catch (error) {
+      setAnswerDeleteError(error.message || "Failed to delete answer.");
+      setAnswerDeleteErrorId(answerId);
+    } finally {
+      setDeletingAnswerId(null);
     }
   }
 
@@ -362,6 +500,34 @@ function QuestionDetail() {
       alert(err.message);
     } finally {
       setIsBookmarkLoading(false);
+    }
+  }
+
+  async function handleCopyQuestionUrl() {
+    if (!question || isSharing) return;
+
+    setIsSharing(true);
+    setIsShareMenuOpen(false);
+    setShareStatus("");
+    setShareError(false);
+    const url = new URL(
+      `/question/${question.questionHash}`,
+      window.location.origin,
+    ).toString();
+
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard access is unavailable in this browser.");
+      }
+
+      await navigator.clipboard.writeText(url);
+      setShareStatus("Question link copied to clipboard.");
+    } catch (error) {
+      console.error("Unable to copy question URL:", error);
+      setShareError(true);
+      setShareStatus("Unable to copy the link. You can copy it from your browser.");
+    } finally {
+      setIsSharing(false);
     }
   }
 
@@ -419,18 +585,32 @@ function QuestionDetail() {
                   border: "1px solid #ccc",
                 }}
               />
-              <textarea
-                value={editContent}
-                onChange={(e) => setEditContent(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  minHeight: "150px",
-                  marginBottom: "10px",
-                  borderRadius: "5px",
-                  border: "1px solid #ccc",
-                }}
-              />
+              <div className={styles.editMarkdownEditor} data-color-mode="light">
+                <MDEditor
+                  value={editContent}
+                  onChange={(value) => setEditContent(value ?? "")}
+                  preview="edit"
+                  height={250}
+                  commands={[
+                    commands.bold,
+                    commands.italic,
+                    commands.divider,
+                    commands.code,
+                    commands.link,
+                  ]}
+                  extraCommands={[
+                    {
+                      name: "character-count",
+                      keyCommand: "character-count",
+                      icon: <p>{editContent.length} characters</p>,
+                    },
+                  ]}
+                  textareaProps={{
+                    placeholder:
+                      "Edit your question details... Markdown is supported.",
+                  }}
+                />
+              </div>
               {questionError && <p style={{ color: "red" }}>{questionError}</p>}
               <div>
                 <button
@@ -453,23 +633,13 @@ function QuestionDetail() {
             <>
               <h1 className={`${styles.title}`}>{question.title}</h1>
               <ReactMarkdown>{question.content}</ReactMarkdown>
+              {wasEdited(question) && (
+                <p className={styles.editedLabel}>Edited</p>
+              )}
               {voteError && (
                 <p className={`${styles.voteError}`} role="alert">
                   {voteError}
                 </p>
-              )}
-              {canEditQuestion && (
-                <button
-                  onClick={() => {
-                    setIsEditingQuestion(true);
-                    setEditTitle(question.title);
-                    setEditContent(question.content);
-                  }}
-                  className={`${styles.fitButton}`}
-                  style={{ marginTop: "15px" }}
-                >
-                  Edit Question
-                </button>
               )}
             </>
           )}
@@ -509,12 +679,40 @@ function QuestionDetail() {
                 <span>{voteState.downvotes}</span>
               </button>
             </div>
-            <div className={`${styles.share}`}>
-              <button type="button">
-                {" "}
+            <div className={styles.share} ref={shareMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsShareMenuOpen((isOpen) => !isOpen);
+                  setShareStatus("");
+                  setShareError(false);
+                }}
+                aria-haspopup="menu"
+                aria-expanded={isShareMenuOpen}
+                aria-controls="question-share-menu"
+              >
                 <Share2 size={16} />
                 Share
               </button>
+              {isShareMenuOpen && (
+                <div
+                  id="question-share-menu"
+                  className={styles.shareMenu}
+                  role="menu"
+                  aria-label="Share question"
+                >
+                  <button
+                    type="button"
+                    className={styles.shareMenuItem}
+                    onClick={handleCopyQuestionUrl}
+                    disabled={isSharing}
+                    role="menuitem"
+                  >
+                    <Copy size={16} aria-hidden />
+                    {isSharing ? "Copying..." : "Copy URL"}
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* --- BOOKMARK BUTTON --- */}
@@ -538,11 +736,68 @@ function QuestionDetail() {
               {isBookmarked ? "Saved" : "Save"}
             </button>
 
+            {!isOwnQuestion && (
+              <button
+                type="button"
+                className={styles.contributeButton}
+                onClick={() =>
+                  contributeSectionRef.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                  })
+                }
+              >
+                Contribute an answer
+              </button>
+            )}
+
             <button className={`${styles.comments}`}>
               <MessageSquare size={16} />
               {answers.length} Answers
             </button>
+            {canEditQuestion && !isEditingQuestion && (
+              <div className={styles.questionManagementActions}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditingQuestion(true);
+                    setEditTitle(question.title);
+                    setEditContent(question.content);
+                  }}
+                  className={styles.editIconButton}
+                  aria-label="Edit question"
+                  title="Edit question"
+                >
+                  <Pencil size={17} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className={styles.deleteIconButton}
+                  onClick={handleQuestionDelete}
+                  disabled={isDeletingQuestion}
+                  aria-label="Delete question"
+                  title="Delete question"
+                >
+                  <Trash2 size={17} aria-hidden />
+                </button>
+              </div>
+            )}
           </div>
+          {shareStatus && (
+            <p
+              className={`${styles.shareFeedback} ${
+                shareError ? styles.shareFeedbackError : ""
+              }`}
+              role={shareError ? "alert" : "status"}
+            >
+              {shareStatus}
+            </p>
+          )}
+          {questionDeleteError && (
+            <p className={styles.deleteError} role="alert">
+              {questionDeleteError}
+            </p>
+          )}
         </div>
 
         <div className={`${styles.related}`}>
@@ -636,61 +891,116 @@ function QuestionDetail() {
           ) : (
             answers.map((givenanswers) => {
               let canEditAnswer =
-                givenanswers.author.id === currentUser.id || isAdmin;
+                Number(givenanswers.author?.id) === Number(currentUser?.id) ||
+                isAdmin;
 
               return (
-                <div key={givenanswers.id}>
+                <div key={givenanswers.id} id={`answer-${givenanswers.id}`}>
                   <AnswerCard
                     answer={givenanswers}
                     onVoteChange={() => setAnswerRankingIsStale(true)}
-                  />
-                  {editingAnswerId === givenanswers.id ? (
-                    <div>
-                      <textarea
-                        value={editAnswerContent}
-                        onChange={(e) => setEditAnswerContent(e.target.value)}
-                        style={{
-                          width: "100%",
-                          minHeight: "120px",
-                          padding: "10px",
-                          marginTop: "10px",
-                          borderRadius: "5px",
-                          border: "1px solid #ccc",
-                        }}
-                      />
-                      {answerError && (
-                        <p style={{ color: "red" }}>{answerError}</p>
-                      )}
-                      <div style={{ marginTop: "10px" }}>
-                        <button
-                          onClick={() => handleAnswerSave(givenanswers.id)}
-                          className={`${styles.postButton}`}
-                          style={{ marginRight: "10px" }}
-                        >
-                          Save
-                        </button>
-                        <button
-                          onClick={() => setEditingAnswerId(null)}
-                          className={`${styles.fitButton}`}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    canEditAnswer && (
-                      <button
-                        onClick={() => {
-                          setEditingAnswerId(givenanswers.id);
-                          setEditAnswerContent(givenanswers.content);
-                        }}
-                        className={`${styles.fitButton}`}
-                        style={{ marginTop: "15px" }}
-                      >
-                        Edit Answer
-                      </button>
-                    )
-                  )}
+                  >
+                    {canEditAnswer && (
+                      <>
+                        {editingAnswerId === givenanswers.id && (
+                          <div className={styles.answerEditForm}>
+                            <div
+                              className={styles.editMarkdownEditor}
+                              data-color-mode="light"
+                            >
+                              <MDEditor
+                                value={editAnswerContent}
+                                onChange={(value) =>
+                                  setEditAnswerContent(value ?? "")
+                                }
+                                preview="edit"
+                                height={250}
+                                commands={[
+                                  commands.bold,
+                                  commands.italic,
+                                  commands.divider,
+                                  commands.code,
+                                  commands.link,
+                                ]}
+                                extraCommands={[
+                                  {
+                                    name: "character-count",
+                                    keyCommand: "character-count",
+                                    icon: (
+                                      <p>{editAnswerContent.length} characters</p>
+                                    ),
+                                  },
+                                ]}
+                                textareaProps={{
+                                  placeholder:
+                                    "Edit your answer... Markdown is supported.",
+                                }}
+                              />
+                            </div>
+                            {answerError && (
+                              <p style={{ color: "red" }}>{answerError}</p>
+                            )}
+                          </div>
+                        )}
+                        <div className={styles.answerActions}>
+                          {editingAnswerId === givenanswers.id ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleAnswerSave(givenanswers.id)
+                                }
+                                className={styles.postButton}
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingAnswerId(null)}
+                                className={styles.fitButton}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingAnswerId(givenanswers.id);
+                                setEditAnswerContent(givenanswers.content);
+                              }}
+                              className={styles.editIconButton}
+                              aria-label="Edit answer"
+                              title="Edit answer"
+                            >
+                              <Pencil size={17} aria-hidden />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className={styles.deleteIconButton}
+                            onClick={() =>
+                              handleAnswerDelete(
+                                givenanswers.answerId ?? givenanswers.id,
+                              )
+                            }
+                            disabled={deletingAnswerId !== null}
+                            aria-label="Delete answer"
+                            title="Delete answer"
+                          >
+                            <Trash2 size={17} aria-hidden />
+                          </button>
+                        </div>
+                        {String(answerDeleteErrorId) ===
+                          String(givenanswers.id) &&
+                          answerDeleteError && (
+                            <p className={styles.deleteError} role="alert">
+                              {answerDeleteError}
+                            </p>
+                          )}
+                      </>
+                    )}
+                  </AnswerCard>
                 </div>
               );
             })
@@ -698,9 +1008,17 @@ function QuestionDetail() {
         </div>
       </section>
       {!isOwnQuestion && (
-        <section className={`${styles.contibute}`}>
+        <section
+          ref={contributeSectionRef}
+          className={`${styles.contibute}`}
+        >
           <h2 className={`${styles.sectiontitle}`}>Contribute an answer</h2>
           {postError && <p className={`${styles.postError}`}>{postError}</p>}
+          {postSuccess && (
+            <p className={styles.postSuccess} role="status" aria-live="polite">
+              Answer posted successfully.
+            </p>
+          )}
 
           <div data-color-mode="light">
             <MDEditor
@@ -759,9 +1077,16 @@ function QuestionDetail() {
               type="button"
               onClick={handlePostAnswer}
               disabled={!canSubmit || isPosting || isChecking}
-              className={`${styles.postButton}`}
+              className={styles.submitAnswerButton}
             >
-              {isPosting ? "Posting..." : "Post Your Answer"}
+              {isPosting ? (
+                "Posting..."
+              ) : (
+                <>
+                  Post Your Answer
+                  <Send size={16} aria-hidden />
+                </>
+              )}
             </button>
           </div>
         </section>

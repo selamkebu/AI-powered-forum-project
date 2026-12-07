@@ -5,6 +5,7 @@ import {
   Bold,
   Italic,
   Code,
+  Braces,
   Link as LinkIcon,
   Sparkles,
   Send,
@@ -399,10 +400,19 @@ function PostQuestion() {
               <button
                 type="button"
                 onClick={() => insertMarkdown("`", "`")}
-                title="Code"
-                aria-label="Code"
+                title="Inline code"
+                aria-label="Inline code"
               >
                 <Code size={18} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => insertMarkdown("```\n", "\n```")}
+                title="Code block"
+                aria-label="Code block"
+              >
+                <Braces size={18} />
               </button>
 
               <button
