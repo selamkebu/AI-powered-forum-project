@@ -28,6 +28,18 @@ async function updateAnswer(answerId, content) {
   return response.data.data;
 }
 
+async function deleteAnswer(answerId) {
+  try {
+    const response = await apiClient.delete(`/api/answers/${answerId}`);
+    return response.data.data;
+  } catch (error) {
+    const message =
+      error.response?.data?.message ||
+      "Failed to delete answer. Please try again.";
+    throw new Error(message);
+  }
+}
+
 // NEW: Vote on an answer (upvote/downvote)
 async function voteOnAnswer(answerId, value) {
   try {
@@ -44,4 +56,10 @@ async function voteOnAnswer(answerId, value) {
   }
 }
 
-export { assessAnswerFit, postAnswer, updateAnswer, voteOnAnswer };
+export {
+  assessAnswerFit,
+  postAnswer,
+  updateAnswer,
+  deleteAnswer,
+  voteOnAnswer,
+};

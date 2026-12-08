@@ -120,8 +120,21 @@
     border-radius: var(--radius-sm);
 }
 
-/* Mobile-only profile view: hide Sidebar and Navbar below 768px and reclaim left margin. */
-@media (max-width: 767px) {
+@media (max-width: 768px) {
+    .layout__content {
+        margin-left: 0;
+    }
+
+    .layout__main {
+        padding: var(--spacing-md) var(--spacing-md) calc(76px + var(--spacing-lg));
+    }
+
+    .layout__footer-content {
+        padding-left: var(--spacing-md);
+        padding-right: var(--spacing-md);
+    }
+
+    /* Mobile-only profile view: hide Sidebar and Navbar and drop bottom-nav padding. */
     .layout__chrome--hiddenMobile {
         display: none !important;
     }

@@ -33,3 +33,11 @@ export const voteValidation = [
     .toInt(),
   validationErrorHandler,
 ];
+
+export const deleteAnswerValidation = [
+  param("id")
+    .isInt({ min: 1 })
+    .withMessage("id must be a positive integer")
+    .toInt(),
+  validationErrorHandler,
+];
