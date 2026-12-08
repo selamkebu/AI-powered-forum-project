@@ -1,5 +1,9 @@
 import { StatusCodes } from 'http-status-codes';
 import { registerService, loginService } from '../service/auth.service.js';
+import {
+  requestPasswordResetService,
+  resetPasswordService,
+} from '../service/password-reset.service.js';
 
 /**
  * Handles user registration requests.
@@ -50,6 +54,34 @@ export const loginController = async (req, res, next) => {
       message: 'Login successful.',
       user: authResult.user,
       token: authResult.token,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const requestPasswordResetController = async (req, res, next) => {
+  try {
+    await requestPasswordResetService(req.body.email);
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message:
+        'If an account exists for that email, a password reset link has been sent.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetPasswordController = async (req, res, next) => {
+  try {
+    const { token, password } = req.body;
+    await resetPasswordService({ token, password });
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: 'Your password has been reset successfully.',
     });
   } catch (error) {
     next(error);

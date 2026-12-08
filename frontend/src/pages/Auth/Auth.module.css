@@ -311,6 +311,27 @@
   text-decoration: underline;
 }
 
+.auth__labelButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.auth__labelButton:hover {
+  color: var(--primary-container);
+  text-decoration: underline;
+}
+
+.auth__labelButton:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
 .auth__input {
   width: 100%;
   padding: 0.75rem 1rem;
@@ -534,4 +555,49 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
+}
+
+.auth__resetPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background: var(--background);
+  background-image: radial-gradient(
+    ellipse 120% 80% at 50% 0%,
+    rgba(255, 237, 213, 0.45) 0%,
+    transparent 55%
+  );
+}
+
+.auth__resetCard {
+  width: 100%;
+  max-width: 28rem;
+  padding: var(--spacing-2xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+
+.auth__resetSuccess {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.auth__resetSuccess > svg {
+  color: #16a34a;
+}
+
+.auth__resetSuccess .auth__button {
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .auth__resetCard {
+    padding: var(--spacing-xl);
+  }
 }

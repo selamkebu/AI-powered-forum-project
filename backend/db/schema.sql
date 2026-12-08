@@ -7,6 +7,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- 1. Users Table
 -- Stores user account information.
 -- -----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
     `user_id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -21,6 +22,7 @@ CREATE TABLE `users` (
     
     INDEX `idx_users_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 
 -- -----------------------------------------------------------------------------
 -- 2. Questions Table
