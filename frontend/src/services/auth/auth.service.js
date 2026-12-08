@@ -31,6 +31,29 @@ async function login(credentials) {
   }
 }
 
+async function requestPasswordReset(email) {
+  try {
+    const response = await apiClient.post('/api/auth/forgot-password', {
+      email,
+    });
+    return response.data;
+  } catch (error) {
+    throw handleAuthError(error);
+  }
+}
+
+async function resetPassword(credentials) {
+  try {
+    const response = await apiClient.post(
+      '/api/auth/reset-password',
+      credentials,
+    );
+    return response.data;
+  } catch (error) {
+    throw handleAuthError(error);
+  }
+}
+
 /**
  * Logs out the current user by clearing localStorage.
  */
@@ -106,6 +129,8 @@ function handleAuthError(error) {
 export const authService = {
   register,
   login,
+  requestPasswordReset,
+  resetPassword,
   logout,
   getStoredToken,
   getStoredUser,
