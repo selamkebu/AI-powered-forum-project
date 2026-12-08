@@ -70,6 +70,18 @@ export function AuthProvider({ children }) {
     navigate('/auth');
   };
 
+  /**
+   * Syncs updated profile fields (name, email, avatar) and optional refreshed JWT
+   * across React state and localStorage without logging out.
+   */
+  const updateUser = (nextUser, nextToken) => {
+    setUser(prev => {
+      const mergedUser = nextUser ? { ...(prev || {}), ...nextUser } : prev;
+      authService.updateSession(mergedUser, nextToken);
+      return mergedUser;
+    });
+  };
+
   // Context value with state and methods
   const value = {
     user,
@@ -77,6 +89,7 @@ export function AuthProvider({ children }) {
     register,
     login,
     logout,
+    updateUser,
     isAuthenticated: !!user,
   };
 

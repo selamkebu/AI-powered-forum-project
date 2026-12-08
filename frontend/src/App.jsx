@@ -18,6 +18,7 @@ import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
 import SavedQuestions from "./pages/SavedQuestions/SavedQuestions";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
 import AdminModeration from "./pages/AdminModeration/AdminModeration";
+import Profile from "./pages/Profile/Profile";
 
 function App() {
   return (
@@ -84,6 +85,14 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AdminModeration />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
                 </ProtectedRoute>
               }
             />

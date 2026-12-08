@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Search, LogOut, Sparkles } from 'lucide-react';
+import { getUserInitials, resolveAvatarUrl } from '../../lib/avatar';
 import styles from './Navbar.module.css';
 import Notifications from "../Notifications/Notifications.jsx";
 
@@ -8,9 +9,20 @@ import Notifications from "../Notifications/Notifications.jsx";
  * Top bar: page title, debounced text search → `/dashboard?q=…`, optional AI semantic search.
  * Search state is driven by the URL on the dashboard so bookmarks and refresh keep context.
  */
-export default function Navbar({ title, subtitle, user, onLogout }) {
+export default function Navbar({
+  title,
+  subtitle,
+  user,
+  onLogout,
+  className = '',
+}) {
   const navigate = useNavigate();
   const location = useLocation();
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
+  const isProfileActive = location.pathname === '/profile';
+  const resolvedAvatarUrl = resolveAvatarUrl(user?.avatar);
+  const showAvatarImage =
+    Boolean(resolvedAvatarUrl) && failedAvatarUrl !== resolvedAvatarUrl;
 
   // Initialize searchTerm from URL if we are already on the dashboard
   const [searchTerm, setSearchTerm] = useState(() => {
@@ -59,7 +71,7 @@ export default function Navbar({ title, subtitle, user, onLogout }) {
   };
 
   return (
-    <header className={styles.navbar}>
+    <header className={`${styles.navbar} ${className}`.trim()}>
       <div className={styles.navbar__titleBlock}>
         <h2 className={styles.navbar__pageTitle}>{title}</h2>
         {subtitle ? (
@@ -95,22 +107,37 @@ export default function Navbar({ title, subtitle, user, onLogout }) {
 
       <div className={styles.navbar__actions}>
         <Notifications />
-        <div className={styles.navbar__user}>
-          <span className={styles['navbar__user-name']}>
-            {user ? `${user.firstName} ${user.lastName}` : 'Guest'}
-          </span>
-          <div className={styles['navbar__user-avatar']}>
-            <img
-              src={
-                user?.avatar ||
-                `https://ui-avatars.com/api/?name=${
-                  user?.firstName || 'User'
-                }+${user?.lastName || ''}&background=random`
-              }
-              alt='avatar'
-              referrerPolicy='no-referrer'
-            />
-          </div>
+        <div className={styles['navbar__user-divider']}>
+          <button
+            type='button'
+            onClick={() => navigate('/profile')}
+            title='Open Profile Settings'
+            aria-label='Open Profile Settings'
+            className={`${styles.navbar__user} ${
+              isProfileActive ? styles['navbar__user--active'] : ''
+            }`}
+          >
+            <span className={styles['navbar__user-name']}>
+              {user ? `${user.firstName} ${user.lastName}` : 'Guest'}
+            </span>
+            <div className={styles['navbar__user-avatar']}>
+              {showAvatarImage ? (
+                <img
+                  src={resolvedAvatarUrl}
+                  alt={
+                    user
+                      ? `${user.firstName} ${user.lastName}`
+                      : 'User avatar'
+                  }
+                  onError={() => setFailedAvatarUrl(resolvedAvatarUrl)}
+                />
+              ) : (
+                <span className={styles['navbar__user-initials']}>
+                  {getUserInitials(user)}
+                </span>
+              )}
+            </div>
+          </button>
         </div>
         {user && (
           <button

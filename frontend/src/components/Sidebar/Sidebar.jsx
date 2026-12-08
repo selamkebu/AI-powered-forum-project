@@ -1,4 +1,5 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   LogOut,
@@ -6,9 +7,11 @@ import {
   FileText,
   Bookmark,
   ShieldAlert,
+  ChevronRight,
   SquarePen,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { getUserInitials, resolveAvatarUrl } from "../../lib/avatar";
 import styles from "./Sidebar.module.css";
 
 /**
@@ -22,9 +25,15 @@ const NAV_ITEMS = [
   { icon: FileText, label: "Knowledge Base", path: "/rag-documents" },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ className = "" }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout } = useAuth();
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
+  const isProfileActive = location.pathname === "/profile";
+  const resolvedAvatarUrl = resolveAvatarUrl(user?.avatar);
+  const showAvatarImage =
+    Boolean(resolvedAvatarUrl) && failedAvatarUrl !== resolvedAvatarUrl;
   const navItems =
     user?.role === "admin"
       ? [
@@ -38,7 +47,7 @@ export default function Sidebar() {
       : NAV_ITEMS;
 
   return (
-    <aside className={styles.sidebar}>
+    <aside className={`${styles.sidebar} ${className}`.trim()}>
       <div className={styles.sidebar__header}>
         <div
           className={styles.sidebar__branding}
@@ -133,27 +142,39 @@ export default function Sidebar() {
         </button>
 
         <div className={styles.sidebar__user}>
-          <div className={styles.sidebar__profile}>
+          <button
+            type="button"
+            onClick={() => navigate("/profile")}
+            title="Open Profile Settings"
+            aria-label="Open Profile Settings"
+            className={`${styles.sidebar__profile} ${
+              isProfileActive ? styles["sidebar__profile--active"] : ""
+            }`}
+          >
             <div className={styles.sidebar__avatar}>
-              <img
-                src={
-                  user?.avatar ||
-                  `https://ui-avatars.com/api/?name=${
-                    user?.firstName || "User"
-                  }+${user?.lastName || ""}&background=random`
-                }
-                alt={`${user?.firstName} ${user?.lastName}`}
-                className={styles["sidebar__avatar-image"]}
-                referrerPolicy="no-referrer"
-              />
+              {showAvatarImage ? (
+                <img
+                  src={resolvedAvatarUrl}
+                  alt={`${user?.firstName || ""} ${user?.lastName || ""}`.trim() || "User avatar"}
+                  className={styles["sidebar__avatar-image"]}
+                  onError={() => setFailedAvatarUrl(resolvedAvatarUrl)}
+                />
+              ) : (
+                <span className={styles["sidebar__avatar-initials"]}>
+                  {getUserInitials(user)}
+                </span>
+              )}
             </div>
             <div className={styles.sidebar__info}>
               <p className={styles.sidebar__name}>
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className={styles.sidebar__role}>Learner</p>
+              <p className={styles.sidebar__role}>
+                {user?.role === "admin" ? "Admin" : "Learner"}
+              </p>
             </div>
-          </div>
+            <ChevronRight size={14} className={styles.sidebar__profileChevron} />
+          </button>
 
           <button
             type="button"

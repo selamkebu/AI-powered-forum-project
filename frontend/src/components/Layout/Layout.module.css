@@ -133,4 +133,17 @@
         padding-left: var(--spacing-md);
         padding-right: var(--spacing-md);
     }
+
+    /* Mobile-only profile view: hide Sidebar and Navbar and drop bottom-nav padding. */
+    .layout__chrome--hiddenMobile {
+        display: none !important;
+    }
+
+    .layout__content--profileMobile {
+        margin-left: 0;
+    }
+
+    .layout__main--profileMobile {
+        padding: var(--spacing-md);
+    }
 }
