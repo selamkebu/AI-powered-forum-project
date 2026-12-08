@@ -70,6 +70,21 @@ function isAuthenticated() {
 }
 
 /**
+ * Persists updated user details and/or a refreshed JWT token to localStorage.
+ *
+ * @param {Object|null} nextUser
+ * @param {string|null} [nextToken]
+ */
+function updateSession(nextUser, nextToken) {
+  if (nextUser) {
+    localStorage.setItem('user', JSON.stringify(nextUser));
+  }
+  if (nextToken) {
+    localStorage.setItem('token', nextToken);
+  }
+}
+
+/**
  * Centralized error handler for auth service requests.
  */
 function handleAuthError(error) {
@@ -110,4 +125,5 @@ export const authService = {
   getStoredToken,
   getStoredUser,
   isAuthenticated,
+  updateSession,
 };

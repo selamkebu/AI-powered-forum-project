@@ -119,3 +119,18 @@
     outline-offset: 3px;
     border-radius: var(--radius-sm);
 }
+
+/* Mobile-only profile view: hide Sidebar and Navbar below 768px and reclaim left margin. */
+@media (max-width: 767px) {
+    .layout__chrome--hiddenMobile {
+        display: none !important;
+    }
+
+    .layout__content--profileMobile {
+        margin-left: 0;
+    }
+
+    .layout__main--profileMobile {
+        padding: var(--spacing-md);
+    }
+}
