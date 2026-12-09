@@ -5,6 +5,7 @@ import {
   BadRequestError,
   UnauthenticatedError,
 } from "../../../utils/errors/index.js";
+import { buildAvatarEndpointPath } from "../../user/service/user.avatar.helper.js";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "1d";
@@ -90,9 +91,9 @@ export const registerService = async ({
 export const loginService = async ({ email, password }) => {
   const normalizedEmail = normalizeEmail(email);
 
-  // ADDED: role to the SELECT query
+  // ADDED: role and avatar_url to the SELECT query
   const sql =
-    "SELECT user_id, first_name, last_name, email, password_hash, role FROM users WHERE email = ? LIMIT 1";
+    "SELECT user_id, first_name, last_name, email, password_hash, role, avatar_url FROM users WHERE email = ? LIMIT 1";
   const rows = await safeExecute(sql, [normalizedEmail]);
 
   if (rows.length === 0) {
@@ -122,6 +123,7 @@ export const loginService = async ({ email, password }) => {
       lastName: user.last_name,
       email: user.email,
       role: user.role, // ADDED: role to the returned user object
+      avatar: buildAvatarEndpointPath(user.user_id, user.avatar_url),
     },
     token,
   };

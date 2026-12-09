@@ -147,7 +147,11 @@ export const createQuestionValidation = [
     .trim()
     .isLength({ min: 10, max: 10000 })
     .withMessage("Content must be between 10 and 10000 characters"),
-
+  //duplicate confirmation
+    body("confirmDuplicate")
+  .optional()
+  .custom((value) => typeof value === "boolean")
+  .withMessage("confirmDuplicate must be a boolean"),
   validationErrorHandler,
 ];
 

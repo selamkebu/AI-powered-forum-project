@@ -6,6 +6,7 @@ import answerRoutes from "./answer/routes/answer.routes.js";
 import ragRoutes from "./rag/routes/rag.routes.js";
 import moderationRoutes from "./moderation/routes/moderation.routes.js";
 import notificationRoutes from "./notification/routes/notification.routes.js";
+import userRoutes from "./user/routes/user.routes.js";
 
 export const mainRouter = express.Router();
 
@@ -29,3 +30,6 @@ mainRouter.use("/admin", moderationRoutes);
 
 // Notification routes
 mainRouter.use("/notifications", notificationRoutes);
+
+// User profile & account settings routes
+mainRouter.use("/users", userRoutes);

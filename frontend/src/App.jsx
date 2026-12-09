@@ -9,6 +9,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import Layout from "./components/Layout/Layout";
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 import Auth from "./pages/Auth/Auth";
+import ResetPassword from "./pages/Auth/ResetPassword";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import Landing from "./pages/Landing/Landing";
 import PostQuestion from "./pages/PostQuestion/PostQuestion";
@@ -17,6 +18,7 @@ import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
 import SavedQuestions from "./pages/SavedQuestions/SavedQuestions";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
 import AdminModeration from "./pages/AdminModeration/AdminModeration";
+import Profile from "./pages/Profile/Profile";
 
 function App() {
   return (
@@ -26,6 +28,7 @@ function App() {
           {/* Public routes */}
           <Route path="/" element={<Landing />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Protected routes with Layout */}
           <Route element={<Layout />}>
@@ -82,6 +85,14 @@ function App() {
               element={
                 <ProtectedRoute>
                   <AdminModeration />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
                 </ProtectedRoute>
               }
             />

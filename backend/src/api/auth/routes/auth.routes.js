@@ -2,10 +2,14 @@ import express from 'express';
 import {
   registerController,
   loginController,
+  requestPasswordResetController,
+  resetPasswordController,
 } from '../controller/auth.controller.js';
 import {
   registerValidation,
   loginValidation,
+  requestPasswordResetValidation,
+  resetPasswordValidation,
 } from '../validations/auth.validation.js';
 
 const router = express.Router();
@@ -23,5 +27,27 @@ router.post('/register', registerValidation, registerController);
  * @access Public
  */
 router.post('/login', loginValidation, loginController);
+
+/**
+ * @route POST /api/auth/forgot-password
+ * @desc Send a password reset link when the email belongs to an account
+ * @access Public
+ */
+router.post(
+  '/forgot-password',
+  requestPasswordResetValidation,
+  requestPasswordResetController,
+);
+
+/**
+ * @route POST /api/auth/reset-password
+ * @desc Set a new password using a one-time reset token
+ * @access Public
+ */
+router.post(
+  '/reset-password',
+  resetPasswordValidation,
+  resetPasswordController,
+);
 
 export default router;

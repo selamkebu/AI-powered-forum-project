@@ -45,3 +45,28 @@ export const loginValidation = [
 
   validationErrorHandler,
 ];
+
+export const requestPasswordResetValidation = [
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email is required')
+    .isEmail()
+    .withMessage('A valid email address is required')
+    .normalizeEmail(),
+  validationErrorHandler,
+];
+
+export const resetPasswordValidation = [
+  body('token')
+    .isString()
+    .withMessage('A valid password reset token is required')
+    .matches(/^[a-f0-9]{64}$/i)
+    .withMessage('A valid password reset token is required'),
+  body('password')
+    .isString()
+    .withMessage('Password is required')
+    .isLength({ min: 6 })
+    .withMessage('Password must be at least 6 characters long'),
+  validationErrorHandler,
+];

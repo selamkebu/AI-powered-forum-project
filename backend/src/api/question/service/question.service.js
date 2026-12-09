@@ -9,7 +9,7 @@ import {
   generateEmbedding,
   parseEmbedding,
   cosineSimilarity,
-  saveQuestionEmbedding,
+  storeQuestionVector,
 } from "./vector.service.js";
 import { flagIfHeavilyDownvoted } from "../../moderation/service/moderation.service.js";
 
@@ -668,17 +668,122 @@ export const searchQuestionsSemanticService = async ({
   };
 };
 
+
+
+/**
+ * T-09: Detect potential duplicate questions.
+ * Returns up to 5 questions with cosine similarity >= 0.90.
+ */
+ 
+export const checkQuestionDuplicationServicer = async ({
+  embedding,
+}) => {
+  if (!embedding) {
+    return [];
+  }
+
+  // Retrieve existing questions with ready embeddings
+  const vectorRows = await safeExecute(
+    `SELECT
+       q.question_id AS id,
+       q.question_hash AS questionHash,
+       q.title,
+       q.content,
+       qv.embedding
+     FROM questions q
+     INNER JOIN question_vectors qv
+       ON q.question_id = qv.question_id
+     WHERE qv.status = 'ready'`,
+    [],
+  );
+
+  // Compare the submitted question with existing questions
+  const similarQuestions = vectorRows
+    .map((row) => {
+      const existingEmbedding = parseEmbedding(row.embedding);
+
+      if (!existingEmbedding) return null;
+
+      if (existingEmbedding.length !== embedding.length) {
+        return null;
+      }
+
+      const similarity = cosineSimilarity(
+        embedding,
+        existingEmbedding,
+      );
+
+      return {
+        id: row.id,
+        questionHash: row.questionHash,
+        title: row.title,
+        content: row.content,
+        similarity,
+      };
+    })
+    .filter(
+      (question) =>
+        question !== null && question.similarity >= 0.90,
+    )
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, 5);
+
+  return similarQuestions;
+};
+
+
+
 /**
  * T-09: Create Question API
  *
  * Creates a question and generates its Gemini embedding.
  * If Gemini fails, the question is still created.
  */
+
 export const createQuestionWithVectorService = async ({
   userId,
   title,
   content,
+  confirmDuplicate = false,
 }) => {
+
+  // Generate the embedding before checking for duplicates
+let embedding = [];
+let status = "failed";
+
+try {
+  const generatedEmbedding = await generateEmbedding(
+    title,
+    "RETRIEVAL_DOCUMENT",
+  );
+
+  if (!generatedEmbedding.length) {
+    throw new Error("Generated embedding is empty");
+  }
+
+  embedding = generatedEmbedding;
+  status = "ready";
+} catch (error) {
+  console.error(
+    "Failed to generate question embedding:",
+    error.message,
+  );
+}
+
+// Check for potential duplicate questions
+if (status === "ready" && !confirmDuplicate) {
+  const similarQuestions =
+    await checkQuestionDuplicationServicer({
+      embedding,
+    });
+
+  if (similarQuestions.length > 0) {
+    return {
+      duplicateFound: true,
+      data: similarQuestions,
+    };
+  }
+}
   // Step 1: Generate a random 16-character hash
   const questionHash = randomBytes(8).toString("hex");
 
@@ -700,21 +805,29 @@ export const createQuestionWithVectorService = async ({
   const questionId = result.insertId;
 
   // Step 4: Generate and save the embedding
-  try {
-    await saveQuestionEmbedding(questionId, title);
-  } catch (error) {
-    console.error(
-      `Failed to persist vector for question ${questionId}:`,
-      error,
-    );
-  }
-
+// Store the previously generated embedding
+try {
+  await storeQuestionVector(
+    questionId,
+    title,
+    embedding,
+    status,
+  );
+} catch (error) {
+  console.error(
+    `Failed to persist vector for question ${questionId}:`,
+    error,
+  );
+}
   // Step 5: Return the created question
-  return {
+return {
+  duplicateFound: false,
+  data: {
     id: questionId,
     questionHash,
     title,
     content,
     userId,
+  },
   };
-};
+}

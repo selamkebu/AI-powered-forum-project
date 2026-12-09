@@ -31,6 +31,29 @@ async function login(credentials) {
   }
 }
 
+async function requestPasswordReset(email) {
+  try {
+    const response = await apiClient.post('/api/auth/forgot-password', {
+      email,
+    });
+    return response.data;
+  } catch (error) {
+    throw handleAuthError(error);
+  }
+}
+
+async function resetPassword(credentials) {
+  try {
+    const response = await apiClient.post(
+      '/api/auth/reset-password',
+      credentials,
+    );
+    return response.data;
+  } catch (error) {
+    throw handleAuthError(error);
+  }
+}
+
 /**
  * Logs out the current user by clearing localStorage.
  */
@@ -70,6 +93,21 @@ function isAuthenticated() {
 }
 
 /**
+ * Persists updated user details and/or a refreshed JWT token to localStorage.
+ *
+ * @param {Object|null} nextUser
+ * @param {string|null} [nextToken]
+ */
+function updateSession(nextUser, nextToken) {
+  if (nextUser) {
+    localStorage.setItem('user', JSON.stringify(nextUser));
+  }
+  if (nextToken) {
+    localStorage.setItem('token', nextToken);
+  }
+}
+
+/**
  * Centralized error handler for auth service requests.
  */
 function handleAuthError(error) {
@@ -106,8 +144,11 @@ function handleAuthError(error) {
 export const authService = {
   register,
   login,
+  requestPasswordReset,
+  resetPassword,
   logout,
   getStoredToken,
   getStoredUser,
   isAuthenticated,
+  updateSession,
 };
