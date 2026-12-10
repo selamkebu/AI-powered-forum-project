@@ -14,19 +14,26 @@ import {
 } from "lucide-react";
 
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { apiClient } from "../../services/core/api.client.js";
 import styles from "./PostQuestion.module.css";
 
 function PostQuestion() {
+  const location = useLocation();
   const navigate = useNavigate();
   const textareaRef = useRef(null);
 
+  // Restore the draft when returning from an existing question
+  const restoredDraft = location.state?.draft;
+
   // Form data
-  const [formData, setFormData] = useState({
-    title: "",
-    content: "",
-  });
+  const [formData, setFormData] = useState(
+    () =>
+      restoredDraft?.formData || {
+        title: "",
+        content: "",
+      },
+  );
 
   // Loading states
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,11 +45,16 @@ function PostQuestion() {
   const [coachFeedback, setCoachFeedback] = useState(null);
 
   // Similar questions returned by the backend
-  const [duplicateQuestions, setDuplicateQuestions] = useState([]);
-  const [duplicateFound, setDuplicateFound] = useState(false);
-  // Store the published question hash for the View Question button
-  const [publishedQuestionHash, setPublishedQuestionHash] = useState("");
+  const [duplicateQuestions, setDuplicateQuestions] = useState(
+    () => restoredDraft?.duplicateQuestions || [],
+  );
 
+  const [duplicateFound, setDuplicateFound] = useState(
+    () => restoredDraft?.duplicateFound || false,
+  );
+
+  // Store the published question hash
+  const [publishedQuestionHash, setPublishedQuestionHash] = useState("");
   // Character counts
   const titleLength = formData.title.length;
   const contentLength = formData.content.length;
@@ -86,6 +98,13 @@ function PostQuestion() {
 
   // Submit a question to the backend
   async function submitQuestion(confirmDuplicate = false) {
+    // Prevent multiple submissions
+    if (isSubmitting || isCoaching) return;
+
+    if (!confirmDuplicate && duplicateFound) return;
+
+    if (confirmDuplicate && !duplicateFound) return;
+
     if (!validateForm()) return;
 
     setIsSubmitting(true);
@@ -129,6 +148,12 @@ function PostQuestion() {
   // Normal form submission
   async function handleSubmit(event) {
     event.preventDefault();
+
+    // Prevent normal submission when duplicate questions are displayed.
+    if (duplicateFound || isSubmitting || isCoaching) {
+      return;
+    }
+
     await submitQuestion(false);
   }
 
@@ -494,7 +519,16 @@ function PostQuestion() {
                       type="button"
                       className={styles.viewDuplicateButton}
                       onClick={() =>
-                        navigate(`/question/${question.questionHash}`)
+                        navigate(`/question/${question.questionHash}`, {
+                          state: {
+                            returnTo: location.pathname,
+                            draft: {
+                              formData,
+                              duplicateFound,
+                              duplicateQuestions,
+                            },
+                          },
+                        })
                       }
                       disabled={isSubmitting}
                     >
@@ -574,10 +608,17 @@ function PostQuestion() {
             <button
               type="submit"
               className={styles.submitButton}
-              disabled={isSubmitting || isCoaching}
+              disabled={isSubmitting || isCoaching || duplicateFound}
             >
-              {isSubmitting ? "Posting..." : "Post Question"}
-              {!isSubmitting && (
+              {isSubmitting
+                ? duplicateFound
+                  ? "Please wait..."
+                  : "Checking..."
+                : duplicateFound
+                  ? "Similar Questions Found"
+                  : "Post Question"}
+
+              {!isSubmitting && !duplicateFound && (
                 <span>
                   <Send size={18} />
                 </span>
