@@ -160,6 +160,8 @@ function QuestionDetail() {
   let { questionHash } = useParams();
   let location = useLocation();
   let navigate = useNavigate();
+  let navigate1 = useNavigate();
+  let location1 = useLocation();
   let contributeSectionRef = useRef(null);
   let shareMenuRef = useRef(null);
   let [question, setQuestion] = useState(null);
@@ -547,6 +549,18 @@ function QuestionDetail() {
       </div>
     );
   }
+
+  function handleReturnToCreateQuestion() {  
+    const draft = location1.state?.draft;
+
+    navigate1(
+      location1.state?.returnTo || "/questions/ask",
+      {
+        state: { draft }
+      }
+    );
+  };
+
 
   return (
     <div>
@@ -1006,6 +1020,14 @@ function QuestionDetail() {
             })
           )}
         </div>
+        <div>
+              {/* Existing question and answers UI */}
+
+              <button className={`${styles.returntoYourQuestion}`} onClick={handleReturnToCreateQuestion}>
+                <ArrowLeft size={16} />
+                Return to Your Question
+              </button>
+          </div>
       </section>
       {!isOwnQuestion && (
         <section
@@ -1088,10 +1110,13 @@ function QuestionDetail() {
                 </>
               )}
             </button>
-          </div>
+          </div>          
         </section>
+        
+        
       )}
     </div>
+    
   );
 }
 
