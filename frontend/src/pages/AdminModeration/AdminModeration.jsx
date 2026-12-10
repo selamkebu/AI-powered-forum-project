@@ -28,6 +28,7 @@ export default function AdminModeration() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [resolvingFlagId, setResolvingFlagId] = useState(null);
+  const [confirmingRemoveFlagId, setConfirmingRemoveFlagId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const errorMessage = accessDenied
     ? "You do not have access. Admin access is required."
@@ -65,6 +66,7 @@ export default function AdminModeration() {
   function updateFilter(nextStatus) {
     setError("");
     setNotice("");
+    setConfirmingRemoveFlagId(null);
     if (nextStatus === status) {
       setIsLoading(true);
       setRefreshKey((key) => key + 1);
@@ -77,6 +79,7 @@ export default function AdminModeration() {
   function changePage(nextPage) {
     setIsLoading(true);
     setError("");
+    setConfirmingRemoveFlagId(null);
     const params = new URLSearchParams(searchParams);
     if (status === "dismissed") params.set("status", status);
     else params.delete("status");
@@ -89,27 +92,13 @@ export default function AdminModeration() {
     setIsLoading(true);
     setError("");
     setNotice("");
+    setConfirmingRemoveFlagId(null);
     setRefreshKey((key) => key + 1);
   }
 
   async function handleResolve(flag, action) {
-    if (action === "remove") {
-      const contentType =
-        flag.targetType === "answer" ? "this answer" : "this question";
-      const dependentAnswers =
-        flag.targetType === "question"
-          ? ` and its ${flag.answerCount} answers`
-          : " and its votes";
-      if (
-        !window.confirm(
-          `This will permanently delete ${contentType}${dependentAnswers}. This action cannot be undone.`,
-        )
-      ) {
-        return;
-      }
-    }
-
     setResolvingFlagId(flag.flagId);
+    setConfirmingRemoveFlagId(null);
     setError("");
     setNotice("");
     try {
@@ -118,7 +107,11 @@ export default function AdminModeration() {
         current.filter((item) => item.flagId !== flag.flagId),
       );
       setNotice(
-        action === "dismiss" ? "Flag dismissed." : "Content permanently removed.",
+        action === "dismiss"
+          ? "Flag dismissed."
+          : flag.targetType === "answer"
+            ? "Flagged answer removed successfully."
+            : "Flagged question removed successfully.",
       );
     } catch (requestError) {
       if (requestError.status === 403) {
@@ -189,7 +182,9 @@ export default function AdminModeration() {
             </p>
           </div>
         ) : notice ? (
-          <p className={styles.notice}>{notice}</p>
+          <p className={styles.notice} role="status">
+            {notice}
+          </p>
         ) : null}
         {!errorMessage && isLoading ? (
           <p className={styles.state} role="status">
@@ -258,13 +253,52 @@ export default function AdminModeration() {
                     <button
                       type="button"
                       className={styles.removeButton}
-                      onClick={() => handleResolve(flag, "remove")}
+                      onClick={() => {
+                        setError("");
+                        setNotice("");
+                        setConfirmingRemoveFlagId(flag.flagId);
+                      }}
                       disabled={resolvingFlagId === flag.flagId}
                     >
                       {resolvingFlagId === flag.flagId
                         ? "Resolving…"
                         : "Remove"}
                     </button>
+                  </div>
+                )}
+                {confirmingRemoveFlagId === flag.flagId && (
+                  <div
+                    className={styles.removeConfirmation}
+                    role="alertdialog"
+                    aria-labelledby={`remove-confirmation-${flag.flagId}`}
+                  >
+                    <p id={`remove-confirmation-${flag.flagId}`}>
+                      This will permanently delete{" "}
+                      {flag.targetType === "answer"
+                        ? "this answer and its votes"
+                        : `this question and its ${flag.answerCount} answers`}
+                      . This action cannot be undone.
+                    </p>
+                    <div className={styles.removeConfirmationActions}>
+                      <button
+                        type="button"
+                        className={styles.confirmRemoveButton}
+                        onClick={() => handleResolve(flag, "remove")}
+                        disabled={resolvingFlagId === flag.flagId}
+                      >
+                        {resolvingFlagId === flag.flagId
+                          ? "Removing..."
+                          : "Remove"}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.cancelRemoveButton}
+                        onClick={() => setConfirmingRemoveFlagId(null)}
+                        disabled={resolvingFlagId === flag.flagId}
+                      >
+                        Cancel
+                      </button>
+                    </div>
                   </div>
                 )}
               </article>

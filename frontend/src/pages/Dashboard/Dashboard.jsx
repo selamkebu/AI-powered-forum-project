@@ -5,7 +5,12 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import {
   BookOpen,
   Library,
@@ -49,13 +54,17 @@ const QUICK_ACTIONS = [
   },
 ];
 
+/* getInitials builds "AB" from the author's names,*/
 function getInitials(author) {
   const first = author?.firstName?.trim()?.[0] ?? "";
   const last = author?.lastName?.trim()?.[0] ?? "";
   return (first + last).toUpperCase() || "?";
 }
 
-/** Stable pastel colour per author so the same person always gets the same avatar. */
+/**
+ * turns an author's ID into a colour, so the same person always gets the same avatar colour.
+ * The colour is recalculated from the ID each time.
+ */
 function getAvatarColor(authorId) {
   const seed = Number(authorId) || 0;
   return `hsl(${(seed * 47) % 360} 75% 80%)`;
@@ -72,7 +81,17 @@ export function QuestionCard({
   onVoteChange,
 }) {
   const { user, isAuthenticated } = useAuth();
+  /**
+   * useNavigate is a hook from react-router-dom. 
+   * Calling it returns a function(navigate). When you call that function with a path, the router switches to that page:
+   */
   const navigate = useNavigate();
+  /**
+   * if voteUpdate belongs to this exact question object, it uses the server's numbers.
+   *  Otherwise it falls back to the counts on the question prop.
+   * When the parent refetches, the new objects don't match, so fresh server data wins automatically.
+   * This avoids a useEffect to sync state.
+   */
   const [voteUpdate, setVoteUpdate] = useState(null);
   const voteState =
     voteUpdate?.question === question
@@ -94,6 +113,7 @@ export function QuestionCard({
       "Unknown";
 
   const handleVote = async (event, value) => {
+    //stop the click from triggering the card's Link navigation.
     event.preventDefault();
     event.stopPropagation();
     setVoteError("");
@@ -172,7 +192,9 @@ export function QuestionCard({
           <button
             type="button"
             className={`${styles.dashboard__voteButton} ${
-              voteState.userVote === 1 ? styles["dashboard__voteButton--active"] : ""
+              voteState.userVote === 1
+                ? styles["dashboard__voteButton--active"]
+                : ""
             }`}
             onClick={(event) => handleVote(event, 1)}
             disabled={isVoting || mine}
@@ -188,7 +210,9 @@ export function QuestionCard({
           <button
             type="button"
             className={`${styles.dashboard__voteButton} ${
-              voteState.userVote === -1 ? styles["dashboard__voteButton--active"] : ""
+              voteState.userVote === -1
+                ? styles["dashboard__voteButton--active"]
+                : ""
             }`}
             onClick={(event) => handleVote(event, -1)}
             disabled={isVoting || mine}
@@ -214,13 +238,14 @@ export function QuestionCard({
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const deleteSuccess = location.state?.deleteSuccess;
 
-  // STEP 1: the Navbar owns the search box; we only READ ?q= and ?semantic=.
+  // STEP 1: The Navbar writes ?q=, ?semantic= and ?sort=. This page only reads them..
   const keyword = searchParams.get("q")?.trim() ?? "";
   const semanticQuery = searchParams.get("semantic")?.trim() ?? "";
-  const sortBy =
-    searchParams.get("sort") === "popular" ? "popular" : "recent";
+  const sortBy = searchParams.get("sort") === "popular" ? "popular" : "recent";
   const searchKey = JSON.stringify([keyword, semanticQuery]);
   const isSemantic = semanticQuery !== "";
   const queryTooShort =
@@ -262,21 +287,21 @@ export default function Dashboard() {
     }
 
     const request = isSemantic
-  ? questionService.searchQuestionsSemantic(semanticQuery, {
-      k: SEMANTIC_RESULT_LIMIT,
-    })
-  : questionService.getQuestions({ search: keyword, page, limit, sortBy });
+      ? questionService.searchQuestionsSemantic(semanticQuery, {
+          k: SEMANTIC_RESULT_LIMIT,
+        })
+      : questionService.getQuestions({ search: keyword, page, limit, sortBy });
     request
-     .then(({ questions: result, meta: resultMeta }) => {
-  if (!ignore) {
-    setQuestions(result);
-    setMeta(isSemantic ? null : resultMeta);
-    setHasError(false);
-    if (rankingRevisionRef.current === requestRankingRevision) {
-      setRankingIsStale(false);
-    }
-  }
-})
+      .then(({ questions: result, meta: resultMeta }) => {
+        if (!ignore) {
+          setQuestions(result);
+          setMeta(isSemantic ? null : resultMeta);
+          setHasError(false);
+          if (rankingRevisionRef.current === requestRankingRevision) {
+            setRankingIsStale(false);
+          }
+        }
+      })
       .catch((error) => {
         if (!ignore) {
           if (isRankingRefresh) {
@@ -300,16 +325,16 @@ export default function Dashboard() {
     return () => {
       ignore = true;
     };
-}, [
-  keyword,
-  semanticQuery,
-  isSemantic,
-  queryTooShort,
-  page,
-  limit,
-  sortBy,
-  rankingRefreshKey,
-]);
+  }, [
+    keyword,
+    semanticQuery,
+    isSemantic,
+    queryTooShort,
+    page,
+    limit,
+    sortBy,
+    rankingRefreshKey,
+  ]);
 
   const firstName = user?.firstName?.trim();
   const welcomeLine = firstName
@@ -356,7 +381,7 @@ export default function Dashboard() {
           </p>
         </div>
       );
-    };
+    }
 
     if (showLoading) {
       return (
@@ -392,61 +417,67 @@ export default function Dashboard() {
     }
 
     // Each row uses the shared, exported QuestionCard
-   return (
-  <>
-    <ul className={styles.dashboard__list}>
-      {visibleQuestions.map((question) => (
-        <li key={question.id}>
-          <QuestionCard
-            question={question}
-            showMatchScore={isSemantic}
-            onVoteChange={() => {
-              rankingRevisionRef.current += 1;
-              setRankingIsStale(true);
-            }}
-          />
-        </li>
-      ))}
-    </ul>
+    return (
+      <>
+        <ul className={styles.dashboard__list}>
+          {visibleQuestions.map((question) => (
+            <li key={question.id}>
+              <QuestionCard
+                question={question}
+                showMatchScore={isSemantic}
+                onVoteChange={() => {
+                  rankingRevisionRef.current += 1;
+                  setRankingIsStale(true);
+                }}
+              />
+            </li>
+          ))}
+        </ul>
 
-    {!isSemantic && meta && (
-      <div className={styles.pagination}>
-        <button
-          onClick={() => setPagination({ searchKey, page: page - 1 })}
-          disabled={!meta.hasPreviousPage}
-        >
-          Previous
-        </button>
+        {!isSemantic && meta && (
+          <div className={styles.pagination}>
+            <button
+              onClick={() => setPagination({ searchKey, page: page - 1 })}
+              disabled={!meta.hasPreviousPage}
+            >
+              Previous
+            </button>
 
-        <span>
-          Page {meta.page} of {meta.totalPages}
-        </span>
+            <span>
+              Page {meta.page} of {meta.totalPages}
+            </span>
 
-        <button
-          onClick={() => setPagination({ searchKey, page: page + 1 })}
-          disabled={!meta.hasNextPage}
-        >
-          Next
-        </button>
+            <button
+              onClick={() => setPagination({ searchKey, page: page + 1 })}
+              disabled={!meta.hasNextPage}
+            >
+              Next
+            </button>
 
-        <select
-          value={limit}
-          onChange={(e) => {
-            setLimit(Number(e.target.value));
-            setPagination({ searchKey, page: 1 });
-          }}
-        >
-          <option value={5}>5 per page</option>
-          <option value={10}>10 per page</option>
-          <option value={20}>20 per page</option>
-        </select>
-      </div>
-    )}
-  </>
-);
+            <select
+              value={limit}
+              onChange={(e) => {
+                setLimit(Number(e.target.value));
+                setPagination({ searchKey, page: 1 });
+              }}
+            >
+              <option value={5}>5 per page</option>
+              <option value={10}>10 per page</option>
+              <option value={20}>20 per page</option>
+            </select>
+          </div>
+        )}
+      </>
+    );
   };
   return (
     <div className={styles.dashboard}>
+      {deleteSuccess && (
+        <p className={styles.dashboard__success} role="status">
+          {deleteSuccess}
+        </p>
+      )}
+
       {/* Welcome + quick actions + stats (hidden while a search is active) */}
       {!isSearching && (
         <section className={styles.dashboard__hero}>
@@ -487,7 +518,7 @@ export default function Dashboard() {
             !hasError && (
               <div className={styles.dashboard__statsWrap}>
                 <p className={styles.dashboard__statsNote}>
-                Figures below describe the questions on the current page.
+                  Figures below describe the questions on the current page.
                 </p>
                 <div className={styles.dashboard__stats}>
                   {[
@@ -533,10 +564,7 @@ export default function Dashboard() {
         </header>
 
         {!isSemantic && (
-          <nav
-            className={styles.dashboard__sort}
-            aria-label="Sort questions"
-          >
+          <nav className={styles.dashboard__sort} aria-label="Sort questions">
             <button
               type="button"
               className={`${styles.dashboard__sortLink} ${
@@ -558,7 +586,9 @@ export default function Dashboard() {
             <button
               type="button"
               className={`${styles.dashboard__sortLink} ${
-                sortBy === "popular" ? styles["dashboard__sortLink--active"] : ""
+                sortBy === "popular"
+                  ? styles["dashboard__sortLink--active"]
+                  : ""
               }`}
               onClick={() => {
                 setRankingRefreshError("");
@@ -599,10 +629,7 @@ export default function Dashboard() {
                   />
                 </button>
                 {rankingRefreshError && (
-                  <span
-                    className={styles.dashboard__refreshError}
-                    role="alert"
-                  >
+                  <span className={styles.dashboard__refreshError} role="alert">
                     {rankingRefreshError}
                   </span>
                 )}

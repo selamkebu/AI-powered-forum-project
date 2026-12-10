@@ -205,6 +205,8 @@ function QuestionDetail() {
   let [questionError, setQuestionError] = useState("");
   let [questionDeleteError, setQuestionDeleteError] = useState("");
   let [isDeletingQuestion, setIsDeletingQuestion] = useState(false);
+  let [isQuestionDeleteConfirming, setIsQuestionDeleteConfirming] =
+    useState(false);
 
   // --- EDIT ANSWER STATE ---
   let [editingAnswerId, setEditingAnswerId] = useState(null);
@@ -418,22 +420,23 @@ function QuestionDetail() {
     }
   }
 
-  async function handleQuestionDelete() {
-    if (
-      !window.confirm(
-        "Delete this question and all its answers? This action cannot be undone.",
-      )
-    ) {
-      return;
-    }
+  function handleQuestionDelete() {
+    setQuestionDeleteError("");
+    setIsQuestionDeleteConfirming(true);
+  }
 
+  async function confirmQuestionDelete() {
     setQuestionDeleteError("");
     setIsDeletingQuestion(true);
     try {
       await deleteQuestion(questionHash);
-      navigate("/dashboard", { replace: true });
+      navigate("/dashboard", {
+        replace: true,
+        state: { deleteSuccess: "Question deleted successfully." },
+      });
     } catch (error) {
       setQuestionDeleteError(error.message || "Failed to delete question.");
+      setIsQuestionDeleteConfirming(false);
     } finally {
       setIsDeletingQuestion(false);
     }
@@ -797,6 +800,36 @@ function QuestionDetail() {
             <p className={styles.deleteError} role="alert">
               {questionDeleteError}
             </p>
+          )}
+          {isQuestionDeleteConfirming && (
+            <div
+              className={styles.deleteConfirmation}
+              role="alertdialog"
+              aria-labelledby="delete-question-confirmation"
+            >
+              <p id="delete-question-confirmation">
+                Delete this question and all its answers? This action cannot be
+                undone.
+              </p>
+              <div className={styles.deleteConfirmationActions}>
+                <button
+                  type="button"
+                  className={styles.deleteConfirmButton}
+                  onClick={confirmQuestionDelete}
+                  disabled={isDeletingQuestion}
+                >
+                  {isDeletingQuestion ? "Deleting..." : "Delete"}
+                </button>
+                <button
+                  type="button"
+                  className={styles.deleteCancelButton}
+                  onClick={() => setIsQuestionDeleteConfirming(false)}
+                  disabled={isDeletingQuestion}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
           )}
         </div>
 
