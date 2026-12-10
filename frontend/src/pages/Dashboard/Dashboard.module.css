@@ -215,6 +215,16 @@
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
 }
+.dashboard__success {
+  margin: 0 0 var(--spacing-lg);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid var(--success);
+  border-radius: var(--radius-md);
+  background-color: var(--success-light);
+  color: #047857;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+}
 .dashboard__error { background-color: var(--error-light); border: 1px solid var(--error); color: var(--error); }
 .dashboard__empty, .dashboard__notice { background-color: var(--surface-container-low); border: 1px dashed var(--border); color: var(--text-primary); }
 
