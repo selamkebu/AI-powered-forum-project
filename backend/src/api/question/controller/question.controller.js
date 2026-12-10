@@ -175,19 +175,38 @@ export const searchQuestionsSemanticController = async (req, res, next) => {
 
 export const createQuestionController = async (req, res, next) => {
   try {
-    const { title, content } = req.body;
+    const {
+      title,
+      content,
+      confirmDuplicate = false,
+    } = req.body;
+
     const userId = req.user.id;
 
-    const question = await createQuestionWithVectorService({
+    const result = await createQuestionWithVectorService({
       userId,
       title,
       content,
+      confirmDuplicate,
     });
 
+    // Return potential duplicates for user review
+    if (result.duplicateFound) {
+      return res.status(StatusCodes.OK).json({
+        success: true,
+        duplicateFound: true,
+        message:
+          "Similar questions already exist. Please review them before submitting.",
+        data: result.data,
+      });
+    }
+
+    // Question was successfully created
     return res.status(StatusCodes.CREATED).json({
       success: true,
+      duplicateFound: false,
       message: "Question posted successfully.",
-      data: question,
+      data: result.data,
     });
   } catch (error) {
     next(error);

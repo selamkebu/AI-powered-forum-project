@@ -27,6 +27,7 @@ export default function Layout() {
     if (path.startsWith('/question/')) return 'Discussion';
     if (path === '/rag-documents') return 'Knowledge base';
     if (path === '/admin/moderation') return 'Moderation queue';
+    if (path === '/profile') return 'Profile settings';
     return 'Forum';
   };
 
@@ -45,20 +46,35 @@ export default function Layout() {
       return 'Private PDF library: reader, semantic search, and AI answers with citations per document.';
     if (path === '/admin/moderation')
       return 'Review heavily downvoted questions and answers.';
+    if (path === '/profile')
+      return 'Manage your name, email, profile picture, and password.';
     return '';
   };
 
+  const isProfilePage = location.pathname === '/profile';
+
   return (
     <div className={styles.layout}>
-      <Sidebar />
-      <div className={styles.layout__content}>
+      <Sidebar
+        className={isProfilePage ? styles['layout__chrome--hiddenMobile'] : ''}
+      />
+      <div
+        className={`${styles.layout__content} ${
+          isProfilePage ? styles['layout__content--profileMobile'] : ''
+        }`}
+      >
         <Navbar
+          className={isProfilePage ? styles['layout__chrome--hiddenMobile'] : ''}
           title={getTitle()}
           subtitle={getSubtitle()}
           user={user}
           onLogout={logout}
         />
-        <main className={styles.layout__main}>
+        <main
+          className={`${styles.layout__main} ${
+            isProfilePage ? styles['layout__main--profileMobile'] : ''
+          }`}
+        >
           <div className={styles.layout__mainInner}>
             <Outlet />
           </div>
