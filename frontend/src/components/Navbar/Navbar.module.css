@@ -178,7 +178,7 @@
 }
 
 .navbar__user--active {
-  background-color: #fff7ed;
+  background-color: var(--primary-light);
   border-color: var(--primary);
 }
 
