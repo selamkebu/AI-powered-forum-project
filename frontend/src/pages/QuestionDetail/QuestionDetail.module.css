@@ -6,7 +6,7 @@
 /* back to feed */
 
 .backToFeed {
-  color: black;
+  color: var(--text-primary);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -50,10 +50,10 @@
 }
 
 .question {
-  background-color: white;
+  background-color: var(--surface);
   border-radius: 15px;
   padding: 25px;
-  border: 1px solid rgb(229, 229, 229);
+  border: 1px solid var(--border);
   min-width: 0;
 }
 .credentials {
@@ -67,7 +67,7 @@
   font-weight: 700;
 }
 .date {
-  opacity: 0.7;
+  color: var(--text-tertiary);
 }
 .question h1 {
   font-size: 20px;
@@ -93,16 +93,16 @@
   align-items: center;
   gap: 5px;
   padding: 8px 10px;
-  background-color: #f1f5f9;
-  border: 1px solid #e5e5e5;
+  background-color: var(--surface-container-low);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  color: #64748b;
+  color: var(--text-secondary);
   cursor: pointer;
 }
 .voteButtonActive {
-  color: #de6d27;
-  border-color: #e87c37;
-  background-color: #fff4ec;
+  color: var(--primary-dark);
+  border-color: var(--primary);
+  background-color: var(--primary-light);
 }
 .voteButton:disabled {
   opacity: 0.55;
@@ -125,12 +125,12 @@
   border-radius: 8px;
 }
 .extra .questionManagementActions .editIconButton {
-  background-color: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background-color: var(--surface-container-low);
+  border: 1px solid var(--border);
 }
 .extra .questionManagementActions .deleteIconButton {
-  background-color: #fff5f5;
-  border: 1px solid #fecaca;
+  background-color: var(--error-light);
+  border: 1px solid var(--error);
 }
 .contentActions,
 .answerActions {
@@ -143,7 +143,7 @@
 }
 .editedLabel {
   margin-top: 8px;
-  color: #64748b;
+  color: var(--text-tertiary);
   font-size: 12px;
 }
 .answerEditForm {
@@ -159,16 +159,16 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background-color: #f1f5f9;
-  color: #475569;
+  background-color: var(--surface-container-low);
+  color: var(--text-secondary);
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 .editIconButton:hover {
-  background-color: #e2e8f0;
-  border-color: #cbd5e1;
+  background-color: var(--surface-container-high);
+  border-color: var(--border-hover);
 }
 .editIconButton:focus-visible {
   outline: 2px solid #f97316;
@@ -181,16 +181,16 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--error);
   border-radius: 8px;
-  background-color: #fff5f5;
-  color: #dc2626;
+  background-color: var(--error-light);
+  color: var(--error);
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 .deleteIconButton:hover:not(:disabled) {
-  background-color: #fee2e2;
-  border-color: #fca5a5;
+  background-color: var(--error-light);
+  border-color: var(--error);
 }
 .deleteIconButton:focus-visible {
   outline: 2px solid #dc2626;
@@ -202,17 +202,17 @@
 }
 .deleteError {
   margin-top: 8px;
-  color: #b91c1c;
+  color: var(--error);
   font-size: 13px;
 }
 .deleteConfirmation {
   width: 100%;
   margin-top: 10px;
   padding: 12px;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--error);
   border-radius: 10px;
-  background-color: #fff5f5;
-  color: #7f1d1d;
+  background-color: var(--error-light);
+  color: var(--text-primary);
   font-size: 13px;
 }
 .deleteConfirmation p {
@@ -237,9 +237,9 @@
   color: #ffffff;
 }
 .deleteCancelButton {
-  border: 1px solid #d1d5db;
-  background-color: #ffffff;
-  color: #374151;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-secondary);
 }
 .deleteConfirmButton:disabled,
 .deleteCancelButton:disabled {
@@ -261,16 +261,16 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--error);
   border-radius: 8px;
-  background-color: #fff5f5;
-  color: #dc2626;
+  background-color: var(--error-light);
+  color: var(--error);
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 .deleteIconButton:hover:not(:disabled) {
-  background-color: #fee2e2;
-  border-color: #fca5a5;
+  background-color: var(--error-light);
+  border-color: var(--error);
 }
 .deleteIconButton:focus-visible {
   outline: 2px solid #dc2626;
@@ -282,22 +282,23 @@
 }
 .deleteError {
   margin-top: 8px;
-  color: #b91c1c;
+  color: var(--error);
   font-size: 13px;
 }
 .extra button {
   padding: 10px;
-  background-color: #f1f5f9;
+  background-color: var(--surface-container-low);
   border-radius: 10px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
   display: flex;
 }
 .related {
   min-width: 0;
 }
 .relatedQuestion {
-  background-color: white;
-  border: 1px solid #e5e5e5;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 15px;
   margin-bottom: 15px;
@@ -308,7 +309,7 @@
   font-size: 15px;
 }
 .related .date {
-  color: #828c99;
+  color: var(--text-tertiary);
   font-size: 12px;
   text-align: right;
 }
@@ -333,9 +334,10 @@
   align-items: center;
   gap: 5px;
   padding: 8px 10px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background-color: #f1f5f9;
+  background-color: var(--surface-container-low);
+  color: var(--text-secondary);
   cursor: pointer;
 }
 .shareMenu {
@@ -345,9 +347,9 @@
   z-index: 10;
   min-width: 140px;
   padding: 4px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background-color: white;
+  background-color: var(--surface);
   box-shadow: 0 4px 12px rgb(15 23 42 / 14%);
 }
 .extra .share .shareMenuItem {
@@ -356,13 +358,13 @@
   padding: 9px 10px;
   border: 0;
   border-radius: 6px;
-  background-color: white;
-  color: #334155;
+  background-color: var(--surface);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 .extra .share .shareMenuItem:hover:not(:disabled) {
-  background-color: #f1f5f9;
-  color: #de6d27;
+  background-color: var(--surface-container-low);
+  color: var(--primary);
 }
 .extra .share button:disabled {
   opacity: 0.6;
@@ -374,11 +376,11 @@
 }
 .shareFeedback {
   margin-top: 10px;
-  color: #15803d;
+  color: var(--success);
   font-size: 13px;
 }
 .shareFeedbackError {
-  color: #b91c1c;
+  color: var(--error);
 }
 
 /* community answers  */
@@ -390,7 +392,7 @@
 .answerSort {
   display: flex;
   gap: 20px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--border);
   margin-bottom: 16px;
 }
 .answerSortLink {
@@ -399,13 +401,13 @@
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
   background: transparent;
-  color: #64748b;
+  color: var(--text-secondary);
   cursor: pointer;
   font: inherit;
 }
 .answerSortLink:hover,
 .answerSortLinkActive {
-  color: #de6d27;
+  color: var(--primary);
 }
 .answerSortLinkActive {
   border-bottom-color: #e87c37;
@@ -430,11 +432,11 @@
   border-radius: 9999px;
   margin: auto 0;
   background: transparent;
-  color: #de6d27;
+  color: var(--primary);
   cursor: pointer;
 }
 .answerRankingRefresh:hover:not(:disabled) {
-  background: #fff4ec;
+  background: var(--primary-light);
 }
 .answerRankingRefresh:disabled {
   opacity: 0.6;
@@ -455,20 +457,19 @@
 /* when there is no answer */
 
 .noanswer {
-  background-color: #e9ecef;
-  border: 1px solid #d4d9df;
+  background-color: var(--surface-container-low);
+  border: 1px solid var(--border);
   border-radius: 10px;
   text-align: center;
   font-size: 13px;
-  opacity: 0.5;
   padding: 60px 0;
   margin-bottom: 60px;
 }
 
 /* when there is answer */
 .answer {
-  background-color: #fff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 15px;
   padding: 25px;
   margin-bottom: 20px;
@@ -485,16 +486,16 @@
   align-items: center;
   gap: 5px;
   padding: 8px 10px;
-  background-color: #f1f5f9;
-  border: 1px solid #e5e5e5;
+  background-color: var(--surface-container-low);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  color: #64748b;
+  color: var(--text-secondary);
   cursor: pointer;
 }
 .answerVoteButtonActive {
-  color: #de6d27;
-  border-color: #e87c37;
-  background-color: #fff4ec;
+  color: var(--primary-dark);
+  border-color: var(--primary);
+  background-color: var(--primary-light);
 }
 .answerVoteButton:disabled {
   opacity: 0.55;
@@ -507,21 +508,27 @@
 
 /* post answer */
 .contibute {
-  background-color: #fff;
-  border: 1px solid #e5e5e5;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 15px;
   padding: 0 25px 25px;
   scroll-margin-top: 24px;
 }
 
 .postError {
-  color: red;
+  color: var(--error);
   font-size: 13px;
   margin-bottom: 20px;
 }
 
+.inlineError {
+  color: var(--error);
+  font-size: 13px;
+  margin: 8px 0;
+}
+
 .postSuccess {
-  color: #15803d;
+  color: var(--success);
   font-size: 13px;
   margin-bottom: 20px;
 }
@@ -539,37 +546,37 @@
 }
 .fitButton {
   padding: 7px 10px;
-  background-color: #f1f5f9;
+  background-color: var(--surface-container-low);
   border-radius: 8px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
   display: flex;
 }
 .fitMessage {
-  opacity: 0.5;
   display: flex;
   align-items: center;
 }
 .fitResponse {
-  background-color: #f3f3f4;
-  border: 1px solid #d4d9df;
+  background-color: var(--surface-container-low);
+  border: 1px solid var(--border);
   border-radius: 10px;
   margin-bottom: 20px;
   font-size: 13px;
   padding: 20px;
 }
 .red {
-  color: red;
+  color: var(--error);
   font-size: 10px;
   border: 1px solid #f8cbdb;
   width: 70px;
   text-align: center;
   padding: 3px;
   border-radius: 5px;
-  background-color: #f5e5eb;
+  background-color: var(--error-light);
   margin-bottom: 10px;
 }
 .grey {
-  color: gray;
+  color: var(--text-secondary);
   font-size: 10px;
   border: 1px solid #a8a8a8;
   width: 70px;
@@ -577,10 +584,10 @@
   margin-bottom: 10px;
   padding: 3px;
   border-radius: 5px;
-  background-color: #d6d6d6;
+  background-color: var(--surface-container-high);
 }
 .green {
-  color: green;
+  color: var(--success);
   font-size: 10px;
   border: 1px solid #86faad;
   width: 70px;
@@ -588,7 +595,7 @@
   margin-bottom: 10px;
   padding: 3px;
   border-radius: 5px;
-  background-color: #d2f9e0;
+  background-color: var(--success-light);
 }
 .postButtonContainer {
   text-align: right;

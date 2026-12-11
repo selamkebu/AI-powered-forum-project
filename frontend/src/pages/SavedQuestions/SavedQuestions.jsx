@@ -23,19 +23,19 @@ function SavedQuestions() {
   }, []);
 
   if (isLoading) return <p>Loading saved questions...</p>;
-  if (error) return <p style={{ color: "red" }}>{error}</p>;
+  if (error) return <p className={styles.error}>{error}</p>;
 
   return (
     <div className={styles.container}>
       <h1>Saved Questions</h1>
-      <p style={{ color: "gray", marginBottom: "20px" }}>
+      <p className={styles.description}>
         Questions you have bookmarked for later.
       </p>
 
       {bookmarks.length === 0 ? (
         <div style={{ textAlign: "center", marginTop: "50px" }}>
           <p>You haven't saved any questions yet.</p>
-          <Link to="/dashboard" style={{ color: "#ff9800" }}>
+          <Link to="/dashboard" className={styles.browseLink}>
             Browse questions
           </Link>
         </div>
