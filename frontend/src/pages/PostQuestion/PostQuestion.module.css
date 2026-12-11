@@ -701,3 +701,139 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================
+   DUPLICATE QUESTION SUGGESTIONS
+========================================= */
+
+.duplicatePanel {
+  padding: 24px;
+  margin: 24px 0;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 12px;
+  background: var(--surface-container-low);
+  animation: fadeIn 0.3s ease;
+}
+
+.duplicateHeader {
+  margin-bottom: 20px;
+}
+
+.duplicateHeader h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.duplicateHeader p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.duplicateList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.duplicateItem {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.duplicateItem h4 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.duplicateItem > p {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+
+.duplicateMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.duplicateSimilarity {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.duplicateActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.viewDuplicateButton,
+.postAnywayButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.viewDuplicateButton {
+  color: var(--primary);
+  background: var(--surface);
+  border: 1px solid var(--primary);
+}
+
+.viewDuplicateButton:hover:not(:disabled) {
+  background: var(--surface-container-low);
+}
+
+.postAnywayButton {
+  color: white;
+  background: var(--primary);
+  border: 1px solid var(--primary);
+}
+
+.postAnywayButton:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.viewDuplicateButton:disabled,
+.postAnywayButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .duplicatePanel {
+    padding: 16px;
+  }
+
+  .duplicateItem {
+    padding: 14px;
+  }
+
+  .duplicateActions {
+    flex-direction: column;
+  }
+
+  .duplicateActions button {
+    width: 100%;
+  }
+}

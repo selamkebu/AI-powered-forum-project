@@ -1,6 +1,5 @@
 import { questionService } from "../../services/question/question.service.js";
 
-
 import {
   Bold,
   Italic,
@@ -15,19 +14,26 @@ import {
 } from "lucide-react";
 
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { apiClient } from "../../services/core/api.client.js";
 import styles from "./PostQuestion.module.css";
 
 function PostQuestion() {
+  const location = useLocation();
   const navigate = useNavigate();
   const textareaRef = useRef(null);
 
+  // Restore the draft when returning from an existing question
+  const restoredDraft = location.state?.draft;
+
   // Form data
-  const [formData, setFormData] = useState({
-    title: "",
-    content: "",
-  });
+  const [formData, setFormData] = useState(
+    () =>
+      restoredDraft?.formData || {
+        title: "",
+        content: "",
+      },
+  );
 
   // Loading states
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,9 +44,17 @@ function PostQuestion() {
   const [success, setSuccess] = useState(false);
   const [coachFeedback, setCoachFeedback] = useState(null);
 
-  // Store the published question hash for the View Question button
-  const [publishedQuestionHash, setPublishedQuestionHash] = useState("");
+  // Similar questions returned by the backend
+  const [duplicateQuestions, setDuplicateQuestions] = useState(
+    () => restoredDraft?.duplicateQuestions || [],
+  );
 
+  const [duplicateFound, setDuplicateFound] = useState(
+    () => restoredDraft?.duplicateFound || false,
+  );
+
+  // Store the published question hash
+  const [publishedQuestionHash, setPublishedQuestionHash] = useState("");
   // Character counts
   const titleLength = formData.title.length;
   const contentLength = formData.content.length;
@@ -53,9 +67,10 @@ function PostQuestion() {
       ...previous,
       [name]: value,
     }));
-
     setError("");
     setSuccess(false);
+    setDuplicateFound(false);
+    setDuplicateQuestions([]);
   }
 
   // Validate the form
@@ -81,9 +96,14 @@ function PostQuestion() {
     return true;
   }
 
-  // Publish question
-  async function handleSubmit(event) {
-    event.preventDefault();
+  // Submit a question to the backend
+  async function submitQuestion(confirmDuplicate = false) {
+    // Prevent multiple submissions
+    if (isSubmitting || isCoaching) return;
+
+    if (!confirmDuplicate && duplicateFound) return;
+
+    if (confirmDuplicate && !duplicateFound) return;
 
     if (!validateForm()) return;
 
@@ -92,31 +112,55 @@ function PostQuestion() {
     setCoachFeedback(null);
 
     try {
-
-
       const response = await questionService.createQuestion({
         title: formData.title.trim(),
         content: formData.content.trim(),
+        confirmDuplicate,
       });
 
-      // Support a response containing data inside response.data.data
-     const result = response?.data?.data || response?.data || response;
+      // Backend found similar questions
+      if (response?.duplicateFound) {
+        setDuplicateQuestions(
+          Array.isArray(response.data) ? response.data : [],
+        );
 
-     setPublishedQuestionHash(result?.questionHash || "");
+        setDuplicateFound(true);
+        setSuccess(false);
+        return;
+      }
 
+      // Question successfully published
+      const result = response?.data?.data || response?.data || response;
+
+      setDuplicateFound(false);
+      setDuplicateQuestions([]);
+      setPublishedQuestionHash(result?.questionHash || "");
       setSuccess(true);
     } catch (err) {
       console.error("Question publishing error:", err);
 
-      const message =
-        err.message || "Failed to post question. Please try again.";
-
-      setError(message);
+      setError(err.message || "Failed to post question. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  // Normal form submission
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    // Prevent normal submission when duplicate questions are displayed.
+    if (duplicateFound || isSubmitting || isCoaching) {
+      return;
+    }
+
+    await submitQuestion(false);
+  }
+
+  // User chooses to publish despite similar questions
+  async function handlePostAnyway() {
+    await submitQuestion(true);
+  }
   // Request AI draft suggestions
   async function handleCoach() {
     if (!validateForm()) return;
@@ -126,9 +170,6 @@ function PostQuestion() {
     setCoachFeedback(null);
 
     try {
-
-
-
       const response = await apiClient.post("/api/questions/draft-coach", {
         title: formData.title.trim(),
         content: formData.content.trim(),
@@ -184,6 +225,9 @@ function PostQuestion() {
 
   // Start a new question
   function handleAskAnother() {
+    setDuplicateFound(false);
+    setDuplicateQuestions([]);
+
     setFormData({
       title: "",
       content: "",
@@ -400,12 +444,11 @@ function PostQuestion() {
               <button
                 type="button"
                 onClick={() => insertMarkdown("`", "`")}
-                title="Inline code"
-                aria-label="Inline code"
+                title="Code"
+                aria-label="Code"
               >
                 <Code size={18} />
               </button>
-
               <button
                 type="button"
                 onClick={() => insertMarkdown("```\n", "\n```")}
@@ -443,6 +486,71 @@ function PostQuestion() {
             </div>
           </div>
         </div>
+
+        {/* Duplicate question suggestions */}
+        {duplicateFound && (
+          <section className={styles.duplicatePanel}>
+            <div className={styles.duplicateHeader}>
+              <h3>Similar Questions Found</h3>
+              <p>
+                We found questions that may already discuss your problem. Review
+                them before creating a new discussion.
+              </p>
+            </div>
+
+            <div className={styles.duplicateList}>
+              {duplicateQuestions.slice(0, 5).map((question) => (
+                <article
+                  className={styles.duplicateItem}
+                  key={question.id || question.questionHash}
+                >
+                  <h4>{question.title}</h4>
+
+                  {question.content && <p>{question.content}</p>}
+
+                  <div className={styles.duplicateMeta}>
+                    <span className={styles.duplicateSimilarity}>
+                      {Math.round((question.similarity || 0) * 100)}% similar
+                    </span>
+                  </div>
+
+                  <div className={styles.duplicateActions}>
+                    <button
+                      type="button"
+                      className={styles.viewDuplicateButton}
+                      onClick={() =>
+                        navigate(`/question/${question.questionHash}`, {
+                          state: {
+                            returnTo: location.pathname,
+                            draft: {
+                              formData,
+                              duplicateFound,
+                              duplicateQuestions,
+                            },
+                          },
+                        })
+                      }
+                      disabled={isSubmitting}
+                    >
+                      View Existing Question
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className={styles.duplicateActions}>
+              <button
+                type="button"
+                className={styles.postAnywayButton}
+                onClick={handlePostAnyway}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Posting..." : "Post It Anyway"}
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* AI suggestions */}
         {coachFeedback && (
@@ -500,10 +608,17 @@ function PostQuestion() {
             <button
               type="submit"
               className={styles.submitButton}
-              disabled={isSubmitting || isCoaching}
+              disabled={isSubmitting || isCoaching || duplicateFound}
             >
-              {isSubmitting ? "Posting..." : "Post Question"}
-              {!isSubmitting && (
+              {isSubmitting
+                ? duplicateFound
+                  ? "Please wait..."
+                  : "Checking..."
+                : duplicateFound
+                  ? "Similar Questions Found"
+                  : "Post Question"}
+
+              {!isSubmitting && !duplicateFound && (
                 <span>
                   <Send size={18} />
                 </span>

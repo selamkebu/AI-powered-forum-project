@@ -50,11 +50,12 @@ async function searchQuestionsSemantic(query, { k, threshold } = {}) {
 }
 
 // Create and publish a new question.
-async function createQuestion({ title, content }) {
+async function createQuestion({ title, content, confirmDuplicate = false }) {
   try {
     const response = await apiClient.post("/api/questions", {
       title,
       content,
+      confirmDuplicate,
     });
 
     return response.data;

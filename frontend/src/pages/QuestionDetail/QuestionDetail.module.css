@@ -13,8 +13,17 @@
   width: 120px;
 }
 
-/*
-is loading */
+/* Return to your question button */
+
+.returntoYourQuestion {
+  color: black;
+  display: flex;
+  align-items:start;  
+  background-color: transparent;
+  width: 200px;
+  border: none
+}
+/*is loading */
 
 .isloading {
   text-align: center;
