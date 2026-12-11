@@ -1,6 +1,7 @@
 import {
   createAnswerService,
   voteOnAnswerService,
+  acceptAnswerService,
 } from "../service/answer.service.js";
 
 export const createAnswerController = async (req, res, next) => {
@@ -36,6 +37,23 @@ export const voteOnAnswerController = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Vote recorded",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const acceptAnswerController = async (req, res, next) => {
+  try {
+    const data = await acceptAnswerService({
+      answerId: Number(req.params.answerId),
+      userId: req.user.id,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Answer accepted successfully",
       data,
     });
   } catch (error) {

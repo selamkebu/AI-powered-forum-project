@@ -34,6 +34,7 @@ import {
   updateAnswer,
   deleteAnswer,
   voteOnAnswer,
+  acceptAnswer,
 } from "../../services/answer/answer.service.js";
 import {
   toggleBookmark,
@@ -90,6 +91,9 @@ function AnswerCard({ answer, onVoteChange, children }) {
           <p className={styles.date}>Posted {formatDate(answer.createdAt)}</p>
         </div>
       </div>
+      {answer.isAccepted && (
+        <span className={styles.acceptedBadge}>Accepted answer</span>
+      )}
       <ReactMarkdown>{answer.content}</ReactMarkdown>
       {wasEdited(answer) && (
         <p className={styles.editedLabel}>Edited</p>
@@ -215,6 +219,9 @@ function QuestionDetail() {
   let [answerDeleteError, setAnswerDeleteError] = useState("");
   let [answerDeleteErrorId, setAnswerDeleteErrorId] = useState(null);
   let [deletingAnswerId, setDeletingAnswerId] = useState(null);
+  let [acceptingAnswerId, setAcceptingAnswerId] = useState(null);
+  let [acceptAnswerErrorId, setAcceptAnswerErrorId] = useState(null);
+  let [acceptAnswerError, setAcceptAnswerError] = useState("");
 
   // --- BOOKMARK STATE ---
   let [isBookmarked, setIsBookmarked] = useState(false);
@@ -317,6 +324,27 @@ function QuestionDetail() {
   let canEditQuestion = isOwnQuestion || isAdmin;
 
   let canSubmit = answerText.trim().length >= 20;
+
+  async function handleAcceptAnswer(answerId) {
+    setAcceptAnswerError("");
+    setAcceptAnswerErrorId(null);
+    setAcceptingAnswerId(answerId);
+
+    try {
+      await acceptAnswer(answerId);
+      setAnswers((previous) =>
+        previous.map((answer) => ({
+          ...answer,
+          isAccepted: Number(answer.id) === Number(answerId),
+        })),
+      );
+    } catch (error) {
+      setAcceptAnswerError(error.message || "Failed to accept answer.");
+      setAcceptAnswerErrorId(answerId);
+    } finally {
+      setAcceptingAnswerId(null);
+    }
+  }
 
   async function handleAnswerSort(nextSort, forceRefresh = false) {
     if ((!forceRefresh && nextSort === answerSort) || isSortingAnswers) return;
@@ -933,6 +961,36 @@ function QuestionDetail() {
                     answer={givenanswers}
                     onVoteChange={() => setAnswerRankingIsStale(true)}
                   >
+                    {isOwnQuestion && (
+                      <div className={styles.acceptAnswerActions}>
+                        <button
+                          type="button"
+                          className={styles.acceptAnswerButton}
+                          onClick={() =>
+                            handleAcceptAnswer(
+                              givenanswers.answerId ?? givenanswers.id,
+                            )
+                          }
+                          disabled={
+                            acceptingAnswerId !== null ||
+                            Boolean(givenanswers.isAccepted)
+                          }
+                        >
+                          {givenanswers.isAccepted
+                            ? "Accepted"
+                            : Number(acceptingAnswerId) === Number(givenanswers.id)
+                              ? "Saving..."
+                              : "Accept answer"}
+                        </button>
+                        {String(acceptAnswerErrorId) ===
+                          String(givenanswers.id) &&
+                          acceptAnswerError && (
+                            <p className={styles.answerVoteError} role="alert">
+                              {acceptAnswerError}
+                            </p>
+                          )}
+                      </div>
+                    )}
                     {canEditAnswer && (
                       <>
                         {editingAnswerId === givenanswers.id && (

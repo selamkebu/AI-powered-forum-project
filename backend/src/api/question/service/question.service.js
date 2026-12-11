@@ -194,6 +194,7 @@ export const getSingleQuestionService = async (
       a.content,
       a.created_at AS createdAt,
       a.updated_at AS updatedAt,
+      a.is_accepted AS isAccepted,
       u.user_id AS authorId,
       u.first_name AS authorFirstName,
       u.last_name AS authorLastName,
@@ -256,6 +257,7 @@ export const getSingleQuestionService = async (
       userVote: Number(a.userVote),
       createdAt: a.createdAt,
       updatedAt: a.updatedAt,
+      isAccepted: Boolean(a.isAccepted),
       author: {
         id: a.authorId,
         firstName: a.authorFirstName,
