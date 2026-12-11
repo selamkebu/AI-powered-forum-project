@@ -477,7 +477,7 @@
   height: 78px;
   border-radius: 50%;
   background: var(--success-light);
-  color: #059669;
+  color: var(--success);
   display: flex;
   align-items: center;
   justify-content: center;

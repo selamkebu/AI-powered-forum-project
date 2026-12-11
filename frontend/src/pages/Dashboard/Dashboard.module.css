@@ -221,7 +221,7 @@
   border: 1px solid var(--success);
   border-radius: var(--radius-md);
   background-color: var(--success-light);
-  color: #047857;
+  color: var(--success);
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
 }
@@ -349,16 +349,16 @@
 .pagination button,
 .pagination select {
   padding: 8px 14px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background-color: white;
-  color: #333;
+  background-color: var(--surface);
+  color: var(--text-primary);
   cursor: pointer;
   font-size: 14px;
 }
 
 .pagination button:hover:not(:disabled) {
-  background-color: #f3f4f6;
+  background-color: var(--surface-hover);
 }
 
 .pagination button:disabled {

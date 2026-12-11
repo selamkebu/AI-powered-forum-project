@@ -86,7 +86,7 @@
     font-weight: var(--font-semibold);
     font-size: var(--text-base);
     line-height: 1.25;
-    color: var(--tertiary);
+    color: var(--text-primary);
     letter-spacing: -0.02em;
 }
 
@@ -261,21 +261,21 @@
 }
 
 .sidebar__profile--active {
-    background-color: #fff7ed;
+    background-color: var(--primary-light);
     border-color: var(--primary);
 }
 
 .sidebar__profile--active:hover {
-    background-color: #ffedd5;
+    background-color: var(--primary-light);
     border-color: var(--primary);
 }
 
 .sidebar__profile--active .sidebar__name {
-    color: #0f172a;
+    color: var(--text-primary);
 }
 
 .sidebar__profile--active .sidebar__role {
-    color: #475569;
+    color: var(--text-secondary);
 }
 
 .sidebar__profile:focus {
@@ -300,8 +300,8 @@
     height: 2rem;
     border-radius: 9999px;
     /* rounded-full */
-    background-color: #7b8412;
-    color: var(--text-inverse);
+    background-color: var(--surface-container-high);
+    color: var(--text-primary);
     border: 1px solid var(--border);
     flex-shrink: 0;
     overflow: hidden;
@@ -361,7 +361,7 @@
     align-items: center;
     gap: 0.75rem;
     /* 3 * 0.25rem = 0.75rem */
-    color: var(--secondary);
+    color: var(--text-secondary);
     transition: all var(--transition-base, 200ms ease-in-out);
     font-size: 0.75rem;
     /* text-xs */

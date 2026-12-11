@@ -77,7 +77,7 @@
   font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
     monospace;
   background-color: var(--surface-container-high);
-  color: var(--tertiary);
+  color: var(--text-primary);
 }
 
 .codeWrap {

@@ -47,13 +47,13 @@
 .profile__banner--success {
   background-color: var(--success-light);
   border: 1px solid var(--success);
-  color: #065f46;
+  color: var(--success);
 }
 
 .profile__banner--error {
   background-color: var(--error-light);
   border: 1px solid var(--error);
-  color: #991b1b;
+  color: var(--error);
 }
 
 .profile__bannerContent {
@@ -99,8 +99,8 @@
   height: 4.75rem;
   border-radius: var(--radius-full);
   border: 2px solid var(--primary);
-  background-color: #7b8412;
-  color: var(--text-inverse);
+  background-color: var(--surface-container-high);
+  color: var(--text-primary);
   font-size: 1.375rem;
   font-weight: var(--font-bold);
   display: flex;
@@ -192,13 +192,13 @@
 }
 
 .profile__btnDark {
-  background-color: var(--tertiary);
+  background-color: var(--tertiary-container);
   color: var(--text-inverse);
   border: none;
 }
 
 .profile__btnDark:hover:not(:disabled) {
-  background-color: var(--secondary-hover);
+  background-color: var(--surface-container-high);
 }
 
 .profile__btnGhost {

@@ -208,8 +208,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: var(--radius-full);
-  background-color: #7b8412;
-  color: var(--text-inverse);
+  background-color: var(--surface-container-high);
+  color: var(--text-primary);
   overflow: hidden;
   border: 1px solid var(--border);
   display: flex;

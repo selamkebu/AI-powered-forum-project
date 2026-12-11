@@ -588,7 +588,7 @@ function QuestionDetail() {
                   border: "1px solid #ccc",
                 }}
               />
-              <div className={styles.editMarkdownEditor} data-color-mode="light">
+              <div className={styles.editMarkdownEditor}>
                 <MDEditor
                   value={editContent}
                   onChange={(value) => setEditContent(value ?? "")}
@@ -614,7 +614,9 @@ function QuestionDetail() {
                   }}
                 />
               </div>
-              {questionError && <p style={{ color: "red" }}>{questionError}</p>}
+              {questionError && (
+                <p className={styles.inlineError}>{questionError}</p>
+              )}
               <div>
                 <button
                   onClick={handleQuestionSave}
@@ -939,7 +941,6 @@ function QuestionDetail() {
                           <div className={styles.answerEditForm}>
                             <div
                               className={styles.editMarkdownEditor}
-                              data-color-mode="light"
                             >
                               <MDEditor
                                 value={editAnswerContent}
@@ -971,7 +972,9 @@ function QuestionDetail() {
                               />
                             </div>
                             {answerError && (
-                              <p style={{ color: "red" }}>{answerError}</p>
+                              <p className={styles.inlineError}>
+                                {answerError}
+                              </p>
                             )}
                           </div>
                         )}
@@ -1053,7 +1056,7 @@ function QuestionDetail() {
             </p>
           )}
 
-          <div data-color-mode="light">
+          <div>
             <MDEditor
               value={answerText}
               onChange={(val) => {

@@ -7,8 +7,8 @@
 .header,
 .listCard,
 .message {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
 }
 
@@ -18,7 +18,7 @@
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #c2410c;
+  color: var(--primary-dark);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -27,13 +27,13 @@
 
 .title {
   margin: 0 0 8px;
-  color: #0f172a;
+  color: var(--text-primary);
   font-size: 28px;
 }
 
 .description {
   margin: 0;
-  color: #475569;
+  color: var(--text-secondary);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -47,7 +47,7 @@
   align-items: center;
   gap: 24px;
   padding: 0 24px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
 }
 
 .filter {
@@ -56,14 +56,14 @@
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
   background: transparent;
-  color: #64748b;
+  color: var(--text-secondary);
   cursor: pointer;
   font: inherit;
 }
 
 .filterActive {
-  border-bottom-color: #f97316;
-  color: #c2410c;
+  border-bottom-color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 600;
 }
 
@@ -78,12 +78,12 @@
   border-radius: 9999px;
   margin-left: auto;
   background: transparent;
-  color: #c2410c;
+  color: var(--primary-dark);
   cursor: pointer;
 }
 
 .refreshButton:hover:not(:disabled) {
-  background: #fff7ed;
+  background: var(--primary-light);
 }
 
 .refreshButton:disabled {
@@ -117,7 +117,7 @@
 }
 
 .flag + .flag {
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border);
 }
 
 .flagHeader {
@@ -132,8 +132,8 @@
   margin-bottom: 8px;
   padding: 3px 8px;
   border-radius: 9999px;
-  background: #fff7ed;
-  color: #c2410c;
+  background: var(--primary-light);
+  color: var(--primary-dark);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -141,18 +141,18 @@
 
 .flagTitle {
   margin: 0;
-  color: #0f172a;
+  color: var(--text-primary);
   font-size: 18px;
 }
 
 .score {
   flex-shrink: 0;
-  color: #b91c1c;
+  color: var(--error);
   font-weight: 700;
 }
 
 .scoreAtFlag {
-  color: #64748b;
+  color: var(--text-tertiary);
   font-size: 12px;
   font-weight: 400;
 }
@@ -161,7 +161,7 @@
   display: -webkit-box;
   margin: 16px 0;
   overflow: hidden;
-  color: #334155;
+  color: var(--text-secondary);
   font-size: 14px;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -173,12 +173,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
-  color: #64748b;
+  color: var(--text-tertiary);
   font-size: 12px;
 }
 
 .metadata a {
-  color: #c2410c;
+  color: var(--primary-dark);
 }
 
 .actions {
@@ -191,21 +191,22 @@
 .actions button,
 .pagination button {
   padding: 8px 14px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
+  color: var(--text-secondary);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
 }
 
 .dismissButton {
-  color: #334155;
+  color: var(--text-secondary);
 }
 
 .removeButton {
-  border-color: #dc2626 !important;
-  color: #b91c1c;
+  border-color: var(--error) !important;
+  color: var(--error);
 }
 
 .actions button:disabled,
@@ -217,10 +218,10 @@
 .removeConfirmation {
   margin-top: 14px;
   padding: 14px;
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--error);
   border-radius: 10px;
-  background: #fff5f5;
-  color: #7f1d1d;
+  background: var(--error-light);
+  color: var(--text-primary);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -246,15 +247,15 @@
 }
 
 .confirmRemoveButton {
-  border: 1px solid #dc2626;
-  background: #dc2626;
+  border: 1px solid var(--error);
+  background: var(--error);
   color: #fff;
 }
 
 .cancelRemoveButton {
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #334155;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
 }
 
 .removeConfirmationActions button:disabled {
@@ -268,7 +269,7 @@
   align-items: center;
   gap: 12px;
   padding: 40px 24px;
-  color: #64748b;
+  color: var(--text-secondary);
   text-align: center;
 }
 
@@ -280,7 +281,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #c2410c;
+  color: var(--primary-dark);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
@@ -310,18 +311,18 @@
   width: 226px;
   min-height: 153px;
   padding: 20px;
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--error);
   border-radius: 12px;
-  background: #fee2e2;
-  color: #ef4444;
+  background: var(--error-light);
+  color: var(--error);
   font-size: 14px;
   line-height: 1.5;
   text-align: center;
 }
 
 .notice {
-  background: #f0fdf4;
-  color: #166534;
+  background: var(--success-light);
+  color: var(--success);
 }
 
 .pagination {
@@ -330,8 +331,8 @@
   justify-content: center;
   gap: 16px;
   padding: 16px;
-  border-top: 1px solid #e2e8f0;
-  color: #475569;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 

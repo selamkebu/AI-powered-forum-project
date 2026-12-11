@@ -15,6 +15,7 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-color-mode", theme);
     localStorage.setItem("theme", theme);
   }, [theme]);
 
