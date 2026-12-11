@@ -11,7 +11,7 @@
  *   should use them; otherwise keep styles local to the page module.
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
 
 :root {
   /* Primary colors (Orange-based) */
@@ -64,12 +64,12 @@
 
   /* Shadow values */
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
-    0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
-    0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --shadow-md:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-xl:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
   --shadow-focus: 0 0 0 3px rgba(249, 115, 22, 0.2);
 
   /* Border radius */
@@ -89,8 +89,9 @@
   --spacing-3xl: 4rem;
 
   /* Font stack */
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans:
+    "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
 
   /* Font sizes */
   --text-xs: 0.75rem;
@@ -122,6 +123,39 @@
   --app-prose-max: 32rem;
   /* Narrow forms (auth sign-in card). */
   --app-form-max: 28rem;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --primary-light: rgba(249, 115, 22, 0.15);
+  --primary-dark: #fdba74;
+
+  --surface: #111827;
+  --surface-hover: #1e293b;
+  --surface-container-low: #1e293b;
+  --surface-container-high: #334155;
+  --surface-container-highest: #475569;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-tertiary: #94a3b8;
+  --text-placeholder: #64748b;
+
+  --border: #334155;
+  --border-hover: #475569;
+
+  --background: #0b1220;
+  --background-secondary: #111827;
+
+  --success-light: rgba(16, 185, 129, 0.15);
+  --warning-light: rgba(245, 158, 11, 0.15);
+  --error-light: rgba(239, 68, 68, 0.15);
+  --info-light: rgba(59, 130, 246, 0.15);
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
 }
 
 /* Global Resets */
@@ -192,7 +226,8 @@ select:focus {
   outline: none;
   border-color: var(--primary) !important;
   box-shadow: 0 0 0 1px var(--primary) !important;
-  transition: border-color var(--transition-fast),
+  transition:
+    border-color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
 

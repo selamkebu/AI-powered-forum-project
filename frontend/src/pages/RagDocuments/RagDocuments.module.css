@@ -153,15 +153,15 @@
 }
 
 .uploadBtn {
-  border-color: #f97316;
-  background: #f97316;
+  border-color: #c2410c;
+  background: #c2410c;
   color: #ffffff;
   font-weight: 600;
 }
 
 .uploadBtn:hover {
-  border-color: #ea580c;
-  background: #ea580c;
+  border-color: #9a3412;
+  background: #9a3412;
 }
 
 .chooseBtn:disabled,
@@ -213,7 +213,7 @@
 
 .noFileText {
   margin: 12px 0 0;
-  color: #94a3b8;
+  color: #64748b;
   font-size: 12px;
   font-style: italic;
 }
@@ -276,12 +276,12 @@
 }
 
 .docItemSelected {
-  border: 1.5px solid #f97316;
+  border: 1.5px solid #c2410c;
   background: #ffffff;
 }
 
 .docItemSelected:hover {
-  border-color: #f97316;
+  border-color: #c2410c;
 }
 
 .docItemMain {
@@ -518,13 +518,14 @@
 
 .textInput:focus,
 .textareaInput:focus {
-  border-color: #f97316;
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+  border-color: #c2410c;
+  box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.2);
 }
 
 .textInput::placeholder,
 .textareaInput::placeholder {
-  color: #94a3b8;
+  color: #64748b;
+  opacity: 1;
 }
 
 .primaryBtn {
@@ -535,9 +536,9 @@
   height: 36px;
   margin-top: 2px;
   padding: 0 16px;
-  border: 1px solid #f97316;
+  border: 1px solid #c2410c;
   border-radius: 8px;
-  background: #f97316;
+  background: #c2410c;
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
@@ -546,8 +547,8 @@
 }
 
 .primaryBtn:hover {
-  border-color: #ea580c;
-  background: #ea580c;
+  border-color: #9a3412;
+  background: #9a3412;
 }
 
 .primaryBtn:disabled {
@@ -718,4 +719,191 @@
     align-items: flex-start;
     flex-direction: column;
   }
+}
+
+/* RAG keeps the app theme while using a darker, focused workspace palette. */
+[data-theme="dark"] .page {
+  color: #e2e8f0;
+  background: #0b1220;
+}
+
+[data-theme="dark"] .heroCard,
+[data-theme="dark"] .libraryCard,
+[data-theme="dark"] .detailCard {
+  border-color: #334155;
+  background: #111827;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .heroCard {
+  border-top-color: #c2410c;
+}
+
+[data-theme="dark"] .heroTitle,
+[data-theme="dark"] .cardTitle,
+[data-theme="dark"] .selectedFileName,
+[data-theme="dark"] .docName,
+[data-theme="dark"] .emptyStateBox strong,
+[data-theme="dark"] .fieldLabel,
+[data-theme="dark"] .answerBox h3 {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .eyebrow,
+[data-theme="dark"] .fileIcon {
+  color: #fdba74;
+}
+
+[data-theme="dark"] .heroDescription,
+[data-theme="dark"] .uploadHint,
+[data-theme="dark"] .statusMessage,
+[data-theme="dark"] .emptyStateBox,
+[data-theme="dark"] .emptyStateBox p,
+[data-theme="dark"] .chunkText {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .cardSubtitle,
+[data-theme="dark"] .selectedFileSize,
+[data-theme="dark"] .noFileText,
+[data-theme="dark"] .chunkMeta {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .uploadBox,
+[data-theme="dark"] .textInput,
+[data-theme="dark"] .textareaInput {
+  border-color: #475569;
+  background: #0b1220;
+}
+
+[data-theme="dark"] .textInput,
+[data-theme="dark"] .textareaInput {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .textInput::placeholder,
+[data-theme="dark"] .textareaInput::placeholder {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .chooseBtn,
+[data-theme="dark"] .refreshBtn,
+[data-theme="dark"] .selectedFilePill,
+[data-theme="dark"] .deleteBtn {
+  border-color: #475569;
+  background: #1e293b;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .chooseBtn:hover,
+[data-theme="dark"] .refreshBtn:hover {
+  border-color: #64748b;
+  background: #334155;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .uploadBtn,
+[data-theme="dark"] .primaryBtn {
+  border-color: #c2410c;
+  background: #c2410c;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .uploadBtn:hover,
+[data-theme="dark"] .primaryBtn:hover {
+  border-color: #9a3412;
+  background: #9a3412;
+}
+
+[data-theme="dark"] .docItem,
+[data-theme="dark"] .chunkCard,
+[data-theme="dark"] .answerBox {
+  border-color: #334155;
+  background: #0b1220;
+}
+
+[data-theme="dark"] .docItem:hover,
+[data-theme="dark"] .docItemSelected {
+  border-color: #f97316;
+  background: #1e293b;
+}
+
+[data-theme="dark"] .docItemSelected:hover {
+  border-color: #fb923c;
+}
+
+[data-theme="dark"] .badgeReady {
+  background: #064e3b;
+  color: #a7f3d0;
+}
+
+[data-theme="dark"] .badgeProcessing {
+  background: #78350f;
+  color: #fde68a;
+}
+
+[data-theme="dark"] .badgeFailed {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+[data-theme="dark"] .deleteBtn {
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .deleteBtn:hover {
+  border-color: #991b1b;
+  background: #7f1d1d;
+  color: #fee2e2;
+}
+
+[data-theme="dark"] .errorBanner,
+[data-theme="dark"] .failedMessage {
+  border-color: #7f1d1d;
+  background: #450a0a;
+  color: #fecaca;
+}
+
+[data-theme="dark"] .inlineError,
+[data-theme="dark"] .failedIcon {
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .failedMessage h3,
+[data-theme="dark"] .failedMessage .failedHint {
+  color: #fecaca;
+}
+
+[data-theme="dark"] .emptyStateBox {
+  border-color: #334155;
+  background: #1e293b;
+}
+
+[data-theme="dark"] .sectionDivider {
+  background: #334155;
+}
+
+[data-theme="dark"] .textInput:focus,
+[data-theme="dark"] .textareaInput:focus {
+  border-color: #fb923c;
+  box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.22);
+}
+
+[data-theme="dark"] .scorePill {
+  background: #431407;
+  color: #fdba74;
+}
+
+[data-theme="dark"] .readerFrame {
+  border-color: #475569;
+  background: #0b1220;
+}
+
+[data-theme="dark"] .readerPlaceholder {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .pdfIframe {
+  background: #ffffff;
 }
