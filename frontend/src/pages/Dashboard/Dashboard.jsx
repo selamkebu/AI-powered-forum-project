@@ -62,8 +62,7 @@ function getInitials(author) {
 }
 
 /**
- * turns an author's ID into a colour, so the same person always gets the same avatar colour.
- * The colour is recalculated from the ID each time.
+ * Turns an author's ID into a colour, so the same person always gets the same avatar colour.
  */
 function getAvatarColor(authorId) {
   const seed = Number(authorId) || 0;

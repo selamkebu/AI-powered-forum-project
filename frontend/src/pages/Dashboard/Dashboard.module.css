@@ -264,6 +264,10 @@
 }
 .dashboard__avatar--mine { border-color: var(--primary); }
 
+:global([data-theme="dark"]) .dashboard__avatar {
+  color: var(--tertiary);
+}
+
 .dashboard__cardBody { flex: 1; min-width: 0; }
 .dashboard__cardTop { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-sm); }
 .dashboard__cardTitle { margin: 0; flex: 1; min-width: 0; font-size: var(--text-base); font-weight: var(--font-semibold); line-height: 1.35; color: var(--text-primary); }
