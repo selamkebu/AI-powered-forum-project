@@ -51,6 +51,9 @@ function getPasswordResetConfiguration() {
       port,
       secure: process.env.SMTP_SECURE === "true" || port === 465,
       auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
     }),
     from: process.env.MAIL_FROM || SMTP_USER,
     frontendUrl,
@@ -83,31 +86,31 @@ export async function requestPasswordResetService(email) {
     [userId, tokenHash],
   );
 
-  try {
-    await transporter.sendMail({
+  transporter
+    .sendMail({
       from,
       to: normalizedEmail,
       subject: "Reset your Evangadi Forum password",
       text: `Use this link to reset your password. It expires in ${RESET_TOKEN_TTL_MINUTES} minutes:\n\n${resetUrl.toString()}`,
       html: `<p>Use the link below to reset your Evangadi Forum password. It expires in ${RESET_TOKEN_TTL_MINUTES} minutes.</p><p><a href="${resetUrl.toString()}">Reset your password</a></p>`,
-    });
-  } catch (error) {
-    try {
-      await safeExecute(
-        "DELETE FROM password_reset_tokens WHERE token_hash = ?",
-        [tokenHash],
-      );
-    } catch (cleanupError) {
-      console.error("Could not remove an undelivered password reset token:", {
-        message: cleanupError.message,
-      });
-    }
+    })
+    .catch(async (error) => {
+      try {
+        await safeExecute(
+          "DELETE FROM password_reset_tokens WHERE token_hash = ?",
+          [tokenHash],
+        );
+      } catch (cleanupError) {
+        console.error("Could not remove an undelivered password reset token:", {
+          message: cleanupError.message,
+        });
+      }
 
-    console.error("Password reset email delivery failed:", {
-      code: error.code,
-      message: error.message,
+      console.error("Password reset email delivery failed:", {
+        code: error.code,
+        message: error.message,
+      });
     });
-  }
 }
 
 export async function resetPasswordService({ token, password }) {
