@@ -2,12 +2,14 @@ import express from 'express';
 import {
   registerController,
   loginController,
+  googleLoginController,
   requestPasswordResetController,
   resetPasswordController,
 } from '../controller/auth.controller.js';
 import {
   registerValidation,
   loginValidation,
+  googleLoginValidation,
   requestPasswordResetValidation,
   resetPasswordValidation,
 } from '../validations/auth.validation.js';
@@ -27,6 +29,13 @@ router.post('/register', registerValidation, registerController);
  * @access Public
  */
 router.post('/login', loginValidation, loginController);
+
+/**
+ * @route POST /api/auth/google
+ * @desc Authenticate with a Google Identity Services ID token
+ * @access Public
+ */
+router.post('/google', googleLoginValidation, googleLoginController);
 
 /**
  * @route POST /api/auth/forgot-password

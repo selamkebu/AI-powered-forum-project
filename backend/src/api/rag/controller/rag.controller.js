@@ -13,6 +13,14 @@ import {
   searchInDocumentService,
 } from "../service/rag.service.js";
 
+/**
+ * Handles PDF uploads for the RAG feature (POST /api/rag/documents).
+ * 
+ * @param {import("express").Request} req - Request with `req.file` (from multer) and `req.user` (from auth middleware).
+ * @param {import("express").Response} res - Responds with the created document record.
+ * @param {import("express").NextFunction} next - Passes errors to the error handler.
+ * @returns {Promise<void>}
+ */
 export const createDocumentController = async (req, res, next) => {
   try {
     // uploadSinglePdf from rag.upload.config.js puts the file's details on req.file: path, filename, size, mimetype and originalname.
