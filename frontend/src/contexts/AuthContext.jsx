@@ -1,4 +1,10 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  useEffect,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/auth/auth.service.js';
 
@@ -61,6 +67,19 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Google login uses the same application session state as password login,
+  // but obtains the session from a verified Google credential.
+  const googleLogin = useCallback(async credential => {
+    setLoading(true);
+    try {
+      const { user } = await authService.googleLogin(credential);
+      setUser(user);
+      return { success: true };
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   /**
    * Clears the user session and redirects to the login page.
    */
@@ -88,6 +107,7 @@ export function AuthProvider({ children }) {
     loading,
     register,
     login,
+    googleLogin,
     logout,
     updateUser,
     isAuthenticated: !!user,

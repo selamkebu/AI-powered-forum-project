@@ -46,6 +46,16 @@ export const loginValidation = [
   validationErrorHandler,
 ];
 
+export const googleLoginValidation = [
+  // Google Identity Services supplies the ID token in the credential field.
+  body('credential')
+    .isString()
+    .withMessage('A valid Google credential is required')
+    .notEmpty()
+    .withMessage('A valid Google credential is required'),
+  validationErrorHandler,
+];
+
 export const requestPasswordResetValidation = [
   body('email')
     .trim()

@@ -1,5 +1,9 @@
 import { StatusCodes } from 'http-status-codes';
-import { registerService, loginService } from '../service/auth.service.js';
+import {
+  registerService,
+  loginService,
+  googleLoginService,
+} from '../service/auth.service.js';
 import {
   requestPasswordResetService,
   resetPasswordService,
@@ -52,6 +56,22 @@ export const loginController = async (req, res, next) => {
     res.status(StatusCodes.OK).json({
       success: true,
       message: 'Login successful.',
+      user: authResult.user,
+      token: authResult.token,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const googleLoginController = async (req, res, next) => {
+  try {
+    // The credential is a Google-issued ID token, not a Google access token.
+    const authResult = await googleLoginService(req.body.credential);
+
+    res.status(StatusCodes.OK).json({
+      success: true,
+      message: 'Google sign-in successful.',
       user: authResult.user,
       token: authResult.token,
     });

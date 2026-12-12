@@ -31,6 +31,38 @@ async function login(credentials) {
   }
 }
 
+/**
+ * Logs in (or registers) a user with a Google ID token and stores their session.
+ *
+ * Sends the credential returned by Google's sign-in button to the backend,
+ * which verifies it and creates the account on first use. The application
+ * JWT and user object are then saved to localStorage, the same way `login`
+ * does for email/password sign-in.
+ *
+ * @param {string} credential - Google ID token from the GoogleLogin button.
+ * @returns {Promise<{user: Object, token: string}>} The authenticated user and JWT.
+ * @throws {Error} A user-friendly message if verification or the request fails.
+ */
+async function googleLogin(credential) {
+  try {
+    // Send the Google ID token to the backend for server-side verification.
+    const response = await apiClient.post('/api/auth/google', { credential });
+    const { user, token } = response.data;
+
+    // Reuse the password-login session format for the application JWT.
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(user));
+
+    return { user, token };
+  } catch (error) {
+    throw handleAuthError(error);
+  }
+}
+
+/**
+ * Requests a password reset link for the given email.
+ * @param {string} email - Email address of the account to reset.
+ */
 async function requestPasswordReset(email) {
   try {
     const response = await apiClient.post('/api/auth/forgot-password', {
@@ -42,6 +74,10 @@ async function requestPasswordReset(email) {
   }
 }
 
+/**
+ * Sets a new password using a one-time reset token.
+ * @param {Object} credentials - { token, password }
+ */
 async function resetPassword(credentials) {
   try {
     const response = await apiClient.post(
@@ -144,6 +180,7 @@ function handleAuthError(error) {
 export const authService = {
   register,
   login,
+  googleLogin,
   requestPasswordReset,
   resetPassword,
   logout,

@@ -513,10 +513,17 @@
   background-color: var(--surface);
 }
 
-/* Social Buttons Container */
+/* Google Identity Services button container */
 .auth__socialButtons {
   display: flex;
   gap: 0.75rem;
+}
+
+/* GIS renders an iframe/button inside this wrapper. */
+.auth__googleButton {
+  width: 100%;
+  display: flex;
+  justify-content: center;
 }
 
 /* Form Footer */
