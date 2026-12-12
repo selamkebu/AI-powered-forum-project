@@ -15,7 +15,9 @@ import {
   BookOpen,
   Library,
   MessageSquare,
+  MessageSquarePlus,
   RefreshCw,
+  SearchX,
   SquarePen,
 } from "lucide-react";
 import {
@@ -27,6 +29,7 @@ import {
 import { useAuth } from "../../contexts/AuthContext";
 import { questionService } from "../../services/question/question.service.js";
 import { isAuthoredByUser, timeAgo } from "../../lib/utils.js";
+import QuestionListSkeleton from "../../components/QuestionListSkeleton/QuestionListSkeleton.jsx";
 import styles from "./Dashboard.module.css";
 
 /** Backend rejects semantic queries shorter than this. */
@@ -384,11 +387,13 @@ export default function Dashboard() {
 
     if (showLoading) {
       return (
-        <div className={styles.dashboard__state} role="status">
-          <div className={styles.dashboard__spinner} aria-hidden />
-          <p className={styles.dashboard__stateText}>
-            Loading recent questions…
-          </p>
+        <div
+          className={styles.dashboard__loading}
+          role="status"
+          aria-label="Loading questions"
+          aria-busy="true"
+        >
+          <QuestionListSkeleton />
         </div>
       );
     }
@@ -405,12 +410,28 @@ export default function Dashboard() {
 
     if (visibleQuestions.length === 0) {
       return (
-        <div className={styles.dashboard__state}>
-          <p className={styles.dashboard__empty}>
+        <div className={styles.dashboard__emptyState}>
+          {isSearching ? (
+            <SearchX size={28} aria-hidden />
+          ) : (
+            <MessageSquarePlus size={28} aria-hidden />
+          )}
+          <h3>
             {isSearching
               ? `No questions found for “${searchLabel}”.`
-              : "No questions found. Be the first to ask!"}
+              : "Start the conversation"}
+          </h3>
+          <p>
+            {isSearching
+              ? "Try a different search or return to the full discussion feed."
+              : "There are no questions here yet. Share what you are learning with the community."}
           </p>
+          <Link
+            to={isSearching ? "/dashboard" : "/questions/ask"}
+            className={styles.dashboard__emptyAction}
+          >
+            {isSearching ? "Clear search" : "Ask the first question"}
+          </Link>
         </div>
       );
     }

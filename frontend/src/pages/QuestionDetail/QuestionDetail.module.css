@@ -16,7 +16,7 @@
 /* Return to your question button */
 
 .returntoYourQuestion {
-  color: black;
+  color: var(--text-primary);
   display: flex;
   align-items:start;  
   background-color: transparent;
@@ -29,6 +29,70 @@
   text-align: center;
   padding-top: 80px;
   font-size: 15px;
+}
+
+.detailLoading {
+  max-width: 56rem;
+  padding-top: var(--spacing-lg);
+}
+
+.detailLoadingCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-height: 15rem;
+  padding: var(--spacing-xl);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.detailPlaceholder {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    100deg,
+    var(--surface-container-low) 20%,
+    var(--surface-container-high) 45%,
+    var(--surface-container-low) 70%
+  );
+  background-size: 220% 100%;
+  animation: detailShimmer 1.4s ease-in-out infinite;
+}
+
+.detailAvatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+}
+
+.detailTitle {
+  width: min(60%, 24rem);
+  height: 1.5rem;
+  margin-top: var(--spacing-sm);
+}
+
+.detailLine {
+  width: min(90%, 42rem);
+  height: 0.875rem;
+}
+
+.detailLineShort {
+  width: min(55%, 24rem);
+  height: 0.875rem;
+}
+
+@keyframes detailShimmer {
+  to {
+    background-position-x: -220%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detailPlaceholder {
+    animation: none;
+    background: var(--surface-container-low);
+  }
 }
 
 /* failed to load question details  */
@@ -55,6 +119,7 @@
   padding: 25px;
   border: 1px solid var(--border);
   min-width: 0;
+  animation: forum-soft-enter 360ms ease-out both;
 }
 .credentials {
   display: flex;
@@ -302,6 +367,17 @@
   border-radius: 10px;
   padding: 15px;
   margin-bottom: 15px;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+  animation: forum-soft-enter 320ms ease-out both;
+}
+
+.relatedQuestion:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 
 .relatedtitle {
@@ -457,13 +533,35 @@
 /* when there is no answer */
 
 .noanswer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   background-color: var(--surface-container-low);
   border: 1px solid var(--border);
   border-radius: 10px;
   text-align: center;
   font-size: 13px;
-  padding: 60px 0;
+  color: var(--text-secondary);
+  padding: 48px 20px;
   margin-bottom: 60px;
+  animation: forum-soft-enter 320ms ease-out both;
+}
+
+.noanswer svg {
+  color: var(--primary);
+}
+
+.noanswer h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+}
+
+.noanswer p {
+  max-width: 28rem;
+  margin: 0;
+  line-height: 1.6;
 }
 
 /* when there is answer */
@@ -473,6 +571,7 @@
   border-radius: 15px;
   padding: 25px;
   margin-bottom: 20px;
+  animation: forum-soft-enter 360ms ease-out both;
 }
 .answerVoteRow {
   display: flex;
@@ -531,6 +630,49 @@
   color: var(--success);
   font-size: 13px;
   margin-bottom: 20px;
+}
+
+.answerDraftTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}
+
+.answerDraftStatus {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.answerDraftStatusError {
+  color: var(--error);
+}
+
+.clearAnswerDraftButton {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.clearAnswerDraftButton:hover {
+  border-color: var(--error);
+  background: var(--error-light);
+  color: var(--error);
+}
+
+.clearAnswerDraftButton:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
 }
 
 .fitCheck {

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Bookmark, BookmarkPlus } from "lucide-react";
 import { getUserBookmarks } from "../../services/bookmark/bookmark.service.js";
+import QuestionListSkeleton from "../../components/QuestionListSkeleton/QuestionListSkeleton.jsx";
 import styles from "./SavedQuestions.module.css";
 
 function SavedQuestions() {
@@ -22,8 +24,19 @@ function SavedQuestions() {
     fetchBookmarks();
   }, []);
 
-  if (isLoading) return <p>Loading saved questions...</p>;
-  if (error) return <p className={styles.error}>{error}</p>;
+  if (isLoading) {
+    return (
+      <div
+        className={styles.loading}
+        role="status"
+        aria-label="Loading saved questions"
+        aria-busy="true"
+      >
+        <QuestionListSkeleton count={3} />
+      </div>
+    );
+  }
+  if (error) return <p className={styles.error} role="alert">{error}</p>;
 
   return (
     <div className={styles.container}>
@@ -33,9 +46,12 @@ function SavedQuestions() {
       </p>
 
       {bookmarks.length === 0 ? (
-        <div style={{ textAlign: "center", marginTop: "50px" }}>
-          <p>You haven't saved any questions yet.</p>
+        <div className={styles.emptyState}>
+          <BookmarkPlus size={30} aria-hidden />
+          <h2>Save a question for later</h2>
+          <p>Questions you bookmark will be collected here.</p>
           <Link to="/dashboard" className={styles.browseLink}>
+            <Bookmark size={16} aria-hidden />
             Browse questions
           </Link>
         </div>

@@ -1,5 +1,5 @@
 .container {
-  padding: 20px;
+  padding: 0;
   max-width: 800px;
   width: 100%;
   margin: 0 auto;
@@ -17,11 +17,21 @@
   border-radius: 8px;
   padding: 20px;
   background-color: var(--surface);
-  transition: box-shadow 0.2s;
+  transition:
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+  animation: forum-soft-enter 320ms ease-out both;
 }
 
+.card:nth-child(1) { animation-delay: 40ms; }
+.card:nth-child(2) { animation-delay: 80ms; }
+.card:nth-child(3) { animation-delay: 120ms; }
+
 .card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
 .link {
@@ -57,19 +67,74 @@
   color: var(--text-secondary);
 }
 
+.loading {
+  overflow: hidden;
+}
+
+.emptyState {
+  display: flex;
+  min-height: 15rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  text-align: center;
+  animation: forum-soft-enter 320ms ease-out both;
+}
+
+.emptyState > svg {
+  color: var(--primary);
+}
+
+.emptyState h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+}
+
+.emptyState p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
 .error {
   color: var(--error);
 }
 
 .browseLink {
-  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-height: 2.5rem;
+  margin-top: var(--spacing-sm);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--text-inverse);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.browseLink:hover {
+  background: var(--primary-hover);
+  color: var(--text-inverse);
+  transform: translateY(-1px);
+}
+
+.browseLink:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
 }
 
 @media (max-width: 600px) {
-  .container {
-    padding: 16px 12px;
-  }
-
   .card {
     padding: 16px;
   }
