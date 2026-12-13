@@ -12,9 +12,10 @@ import Auth from "./pages/Auth/Auth";
 import Dashboard from "./pages/Dashboard/Dashboard";
 import Landing from "./pages/Landing/Landing";
 import PostQuestion from "./pages/PostQuestion/PostQuestion";
-import MyQuestions from './pages/MyQuestions/MyQuestions';
+import MyQuestions from "./pages/MyQuestions/MyQuestions";
 import QuestionDetail from "./pages/QuestionDetail/QuestionDetail";
 import RagDocuments from "./pages/RagDocuments/RagDocuments";
+import UserDetail from "./pages/UserDetail/UserDetail";
 
 function App() {
   return (
@@ -63,7 +64,15 @@ function App() {
               path="/rag-documents"
               element={
                 <ProtectedRoute>
-                  <RagDocuments/>
+                  <RagDocuments />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/users/:userId"
+              element={
+                <ProtectedRoute>
+                  <UserDetail />
                 </ProtectedRoute>
               }
             />

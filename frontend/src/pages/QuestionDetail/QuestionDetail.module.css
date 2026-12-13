@@ -53,9 +53,7 @@ is loading */
   font-size: 13px;
   margin-bottom: 15px;
 }
-.name {
-  font-weight: 700;
-}
+
 .date {
   opacity: 0.7;
 }
@@ -104,6 +102,11 @@ is loading */
 }
 
 /* community answers  */
+.authorLink {
+  font-weight: 700;
+  color: black;
+  text-decoration: none;
+}
 
 .sectiontitle {
   font-size: 20px;

@@ -14,6 +14,7 @@ import {
 } from "../../services/answer/answer.service.js";
 
 import { useAuth } from "../../contexts/AuthContext";
+import UserHoverCard from "../../components/UserHoverCard/UserHoverCard";
 import styles from "./QuestionDetail.module.css";
 
 function QuestionDetail() {
@@ -142,7 +143,10 @@ function QuestionDetail() {
               <Avatar name={fullName(question.author)} size="40" round />
             </div>
             <div>
-              <p className={`${styles.name}`}>{fullName(question.author)}</p>
+              <UserHoverCard
+                userId={question.author.id}
+                name={fullName(question.author)}
+              />
               <p className={`${styles.date}`}>
                 Posted {formatDate(question.createdAt)}
               </p>
@@ -216,9 +220,10 @@ function QuestionDetail() {
                     />
                   </div>
                   <div>
-                    <p className={`${styles.name}`}>
-                      {fullName(givenanswers.author)}
-                    </p>
+                    <UserHoverCard
+                      userId={givenanswers.author.id}
+                      name={fullName(givenanswers.author)}
+                    />
                     <p className={`${styles.date}`}>
                       Posted {formatDate(givenanswers.createdAt)}
                     </p>

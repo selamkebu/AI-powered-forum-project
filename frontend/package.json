@@ -13,6 +13,7 @@
     "test:ui": "vitest --ui"
   },
   "dependencies": {
+    "@radix-ui/react-hover-card": "^1.2.2",
     "@uiw/react-md-editor": "^4.2.4",
     "axios": "^1.15.0",
     "framer-motion": "^12.38.0",
