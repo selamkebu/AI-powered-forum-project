@@ -13,27 +13,89 @@ import {
   CircleAlert,
 } from "lucide-react";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiClient } from "../../services/core/api.client.js";
+import { useAuth } from "../../contexts/AuthContext";
+import {
+  clearLocalDraft,
+  getQuestionDraftKey,
+  readLocalDraft,
+  saveLocalDraft,
+} from "../../lib/localDrafts.js";
 import styles from "./PostQuestion.module.css";
+
+const EMPTY_FORM_DATA = { title: "", content: "" };
+
+function isFormDataDraft(value) {
+  return (
+    value &&
+    typeof value.title === "string" &&
+    typeof value.content === "string"
+  );
+}
+
+function hasFormContent(value) {
+  return Boolean(value.title.trim() || value.content.trim());
+}
 
 function PostQuestion() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const textareaRef = useRef(null);
 
   // Restore the draft when returning from an existing question
   const restoredDraft = location.state?.draft;
+  const draftKey = getQuestionDraftKey(user?.id);
+  const [activeDraftKey, setActiveDraftKey] = useState(draftKey);
+  const [initialLocalDraft] = useState(() => readLocalDraft(draftKey));
+  const routeFormData = restoredDraft?.formData;
+  const localFormData = initialLocalDraft.value?.formData;
+  const initialFormData = isFormDataDraft(routeFormData)
+    ? routeFormData
+    : isFormDataDraft(localFormData)
+      ? localFormData
+      : EMPTY_FORM_DATA;
 
   // Form data
-  const [formData, setFormData] = useState(
-    () =>
-      restoredDraft?.formData || {
-        title: "",
-        content: "",
-      },
+  const [formData, setFormData] = useState(() => ({ ...initialFormData }));
+  const [draftSaveStatus, setDraftSaveStatus] = useState(() =>
+    initialLocalDraft.error
+      ? "error"
+      : isFormDataDraft(localFormData) && hasFormContent(localFormData)
+        ? "saved"
+        : "idle",
   );
+  if (activeDraftKey !== draftKey) {
+    const restoredForUser = readLocalDraft(draftKey);
+    const restoredFormData = restoredForUser.value?.formData;
+    const nextFormData = isFormDataDraft(restoredFormData)
+      ? restoredFormData
+      : EMPTY_FORM_DATA;
+    setFormData({ ...nextFormData });
+    setDraftSaveStatus(
+      restoredForUser.error
+        ? "error"
+        : isFormDataDraft(restoredFormData) && hasFormContent(restoredFormData)
+          ? "saved"
+          : "idle",
+    );
+    setActiveDraftKey(draftKey);
+  }
+  const draftTouchedRef = useRef(false);
+  const shouldPersistDraftRef = useRef(hasFormContent(initialFormData));
+  const draftSaveTimeoutRef = useRef(null);
+  const latestFormDataRef = useRef(formData);
+
+  useEffect(() => {
+    latestFormDataRef.current = formData;
+  }, [formData]);
+
+  useEffect(() => {
+    draftTouchedRef.current = false;
+    shouldPersistDraftRef.current = hasFormContent(latestFormDataRef.current);
+  }, [draftKey]);
 
   // Loading states
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -58,11 +120,54 @@ function PostQuestion() {
   // Character counts
   const titleLength = formData.title.length;
   const contentLength = formData.content.length;
+  const hasDraftContent = hasFormContent(formData);
+
+  useEffect(() => {
+    if (!hasDraftContent) {
+      if (!draftTouchedRef.current) return;
+      const clearError = clearLocalDraft(draftKey);
+      shouldPersistDraftRef.current = false;
+      setDraftSaveStatus(clearError ? "error" : "idle");
+      return;
+    }
+
+    shouldPersistDraftRef.current = true;
+    const timeoutId = window.setTimeout(() => {
+      const saveError = saveLocalDraft(draftKey, { formData });
+      setDraftSaveStatus(saveError ? "error" : "saved");
+      if (draftSaveTimeoutRef.current === timeoutId) {
+        draftSaveTimeoutRef.current = null;
+      }
+    }, 350);
+    draftSaveTimeoutRef.current = timeoutId;
+
+    return () => window.clearTimeout(timeoutId);
+  }, [draftKey, formData, hasDraftContent]);
+
+  useEffect(
+    () => () => {
+      if (draftSaveTimeoutRef.current) {
+        window.clearTimeout(draftSaveTimeoutRef.current);
+      }
+      if (
+        shouldPersistDraftRef.current &&
+        hasFormContent(latestFormDataRef.current)
+      ) {
+        saveLocalDraft(draftKey, {
+          formData: latestFormDataRef.current,
+        });
+      }
+    },
+    [draftKey],
+  );
 
   // Update form fields
   function handleChange(event) {
     const { name, value } = event.target;
 
+    draftTouchedRef.current = true;
+    shouldPersistDraftRef.current = true;
+    setDraftSaveStatus("saving");
     setFormData((previous) => ({
       ...previous,
       [name]: value,
@@ -135,6 +240,13 @@ function PostQuestion() {
       setDuplicateFound(false);
       setDuplicateQuestions([]);
       setPublishedQuestionHash(result?.questionHash || "");
+      shouldPersistDraftRef.current = false;
+      if (draftSaveTimeoutRef.current) {
+        window.clearTimeout(draftSaveTimeoutRef.current);
+        draftSaveTimeoutRef.current = null;
+      }
+      const clearError = clearLocalDraft(draftKey);
+      setDraftSaveStatus(clearError ? "error" : "idle");
       setSuccess(true);
     } catch (err) {
       console.error("Question publishing error:", err);
@@ -225,13 +337,18 @@ function PostQuestion() {
 
   // Start a new question
   function handleAskAnother() {
+    draftTouchedRef.current = true;
+    shouldPersistDraftRef.current = false;
+    if (draftSaveTimeoutRef.current) {
+      window.clearTimeout(draftSaveTimeoutRef.current);
+      draftSaveTimeoutRef.current = null;
+    }
+    const clearError = clearLocalDraft(draftKey);
+    setDraftSaveStatus(clearError ? "error" : "idle");
     setDuplicateFound(false);
     setDuplicateQuestions([]);
 
-    setFormData({
-      title: "",
-      content: "",
-    });
+    setFormData({ ...EMPTY_FORM_DATA });
 
     setSuccess(false);
     setError("");
@@ -242,6 +359,22 @@ function PostQuestion() {
       top: 0,
       behavior: "smooth",
     });
+  }
+
+  function handleDiscardDraft() {
+    draftTouchedRef.current = true;
+    shouldPersistDraftRef.current = false;
+    if (draftSaveTimeoutRef.current) {
+      window.clearTimeout(draftSaveTimeoutRef.current);
+      draftSaveTimeoutRef.current = null;
+    }
+    const clearError = clearLocalDraft(draftKey);
+    setDraftSaveStatus(clearError ? "error" : "idle");
+    setFormData({ ...EMPTY_FORM_DATA });
+    setDuplicateFound(false);
+    setDuplicateQuestions([]);
+    setCoachFeedback(null);
+    setError("");
   }
 
   // Successful publishing screen
@@ -270,6 +403,12 @@ function PostQuestion() {
             Your post has been submitted successfully. You can return to the
             dashboard or view your question.
           </p>
+          {draftSaveStatus === "error" && (
+            <p className={styles.draftStatusError} role="alert">
+              Your question was posted, but its local draft could not be
+              removed from this device.
+            </p>
+          )}
 
           <div className={styles.successActions}>
             <button
@@ -485,6 +624,33 @@ function PostQuestion() {
               <span>{contentLength} characters</span>
             </div>
           </div>
+        </div>
+
+        <div className={styles.draftTools}>
+          <p
+            className={`${styles.draftStatus} ${
+              draftSaveStatus === "error" ? styles.draftStatusError : ""
+            }`}
+            role={draftSaveStatus === "error" ? "alert" : "status"}
+            aria-live="polite"
+          >
+            {draftSaveStatus === "saving"
+              ? "Saving draft on this device…"
+              : draftSaveStatus === "saved"
+                ? "Draft saved on this device."
+                : draftSaveStatus === "error"
+                  ? "Your draft could not be saved or restored. Copy your text somewhere safe."
+                  : "Drafts save automatically on this device."}
+          </p>
+          {hasDraftContent && (
+            <button
+              type="button"
+              className={styles.discardDraftButton}
+              onClick={handleDiscardDraft}
+            >
+              Discard draft
+            </button>
+          )}
         </div>
 
         {/* Duplicate question suggestions */}

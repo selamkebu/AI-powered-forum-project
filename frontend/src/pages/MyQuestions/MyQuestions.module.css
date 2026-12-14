@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 24px 32px;
+  padding: 0;
 }
 
 /* ---------- Header card ---------- */
@@ -15,6 +15,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
+  animation: forum-soft-enter 360ms ease-out both;
 }
 
 .eyebrow {
@@ -46,17 +47,19 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  background: #f97316;
+  background: var(--primary);
   border-radius: 8px;
   color: #fff;
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
-  transition: background-color 0.15s;
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .newButton:hover {
-  background: #ea580c;
+  background: var(--primary-hover);
+  color: var(--text-inverse);
+  transform: translateY(-1px);
 }
 
 /* ---------- List card ---------- */
@@ -65,6 +68,7 @@
   border: 1px solid var(--border);
   border-radius: 16px;
   overflow: hidden; /* keeps the rows' backgrounds inside the rounded corners */
+  animation: forum-soft-enter 420ms ease-out 60ms both;
 }
 
 .questionList {
@@ -82,7 +86,14 @@
   transition:
     border-left-color 0.15s ease,
     background-color 0.15s ease;
+  animation: forum-soft-enter 320ms ease-out both;
 }
+
+.questionItem:nth-child(1) { animation-delay: 40ms; }
+.questionItem:nth-child(2) { animation-delay: 80ms; }
+.questionItem:nth-child(3) { animation-delay: 120ms; }
+.questionItem:nth-child(4) { animation-delay: 160ms; }
+.questionItem:nth-child(5) { animation-delay: 200ms; }
 
 .questionItem::before {
   content: "";
@@ -113,11 +124,7 @@
 
 /* ---------- Loading ---------- */
 .loading {
-  padding: 56px 32px;
-  text-align: center;
-  font-size: 14px;
-  color: var(--text-secondary);
-  background: linear-gradient(var(--surface-container-low), var(--surface));
+  overflow: hidden;
 }
 
 /* ---------- Empty and error boxes (centered inside the card) ---------- */
@@ -133,18 +140,50 @@
 }
 
 .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
   background: var(--surface-container-low);
   border: 1px dashed var(--border);
   color: var(--text-primary);
+  animation: forum-soft-enter 320ms ease-out both;
+}
+
+.empty > svg {
+  color: var(--primary);
+}
+
+.empty h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.empty p {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--text-secondary);
 }
 
 .emptyLink {
-  color: #ea580c;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  margin-top: var(--spacing-xs);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--text-inverse);
+  font-weight: var(--font-semibold);
   text-decoration: none;
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .emptyLink:hover {
-  text-decoration: underline;
+  background: var(--primary-hover);
+  color: var(--text-inverse);
+  text-decoration: none;
+  transform: translateY(-1px);
 }
 
 .error {
@@ -168,10 +207,37 @@
   background: var(--error-light);
 }
 
+.retryButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 /* ---------- Responsive: stack the button under the text on small screens ---------- */
 @media (max-width: 700px) {
   .header {
     flex-direction: column;
+    padding: 24px;
+  }
+
+  .newButton {
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .header {
+    gap: var(--spacing-md);
+    padding: var(--spacing-lg);
+  }
+
+  .heading {
+    font-size: var(--text-2xl);
+  }
+
+  .messageBox {
+    width: auto;
+    max-width: none;
+    margin: var(--spacing-md);
+    padding: var(--spacing-xl) var(--spacing-md);
   }
 }
 
@@ -206,8 +272,35 @@
   cursor: not-allowed;
 }
 
+.pagination button,
+.pagination select {
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.pagination button:focus-visible,
+.pagination select:focus-visible,
+.retryButton:focus-visible,
+.newButton:focus-visible,
+.emptyLink:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
 .pagination span {
   font-size: 14px;
   font-weight: 500;
   color: var(--text-secondary);
+}
+
+@media (max-width: 480px) {
+  .pagination {
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md) var(--spacing-sm);
+  }
+
+  .pagination button,
+  .pagination select {
+    padding: 0.5rem 0.625rem;
+    font-size: var(--text-xs);
+  }
 }

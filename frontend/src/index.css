@@ -195,6 +195,10 @@ button {
   cursor: pointer;
 }
 
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 input,
 textarea,
 select {
@@ -204,19 +208,19 @@ select {
 input::-webkit-input-placeholder,
 textarea::-webkit-input-placeholder {
   color: var(--text-placeholder);
-  opacity: 0.4;
+  opacity: 1;
 }
 
 input:-ms-input-placeholder,
 textarea:-ms-input-placeholder {
   color: var(--text-placeholder);
-  opacity: 0.4;
+  opacity: 1;
 }
 
 input::placeholder,
 textarea::placeholder {
   color: var(--text-placeholder);
-  opacity: 0.4; /* Reduced opacity for more dim, gray appearance */
+  opacity: 1;
 }
 
 /* Global Focus Styles for Inputs and Textareas */
@@ -229,6 +233,15 @@ select:focus {
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
 }
 
 /* Base Typography */
@@ -260,4 +273,31 @@ h5 {
 }
 h6 {
   font-size: var(--text-base);
+}
+
+@keyframes forum-soft-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

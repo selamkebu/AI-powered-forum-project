@@ -195,6 +195,49 @@
   margin-top: 7px;
 }
 
+.draftTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin: 0 0 var(--spacing-lg);
+}
+
+.draftStatus {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.draftStatusError {
+  color: var(--error);
+}
+
+.discardDraftButton {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.discardDraftButton:hover {
+  border-color: var(--error);
+  background: var(--error-light);
+  color: var(--error);
+}
+
+.discardDraftButton:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
 /* =========================================
    MARKDOWN EDITOR
 ========================================= */

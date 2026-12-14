@@ -41,6 +41,12 @@ import {
 } from "../../services/bookmark/bookmark.service.js";
 
 import { useAuth } from "../../contexts/AuthContext";
+import {
+  clearLocalDraft,
+  getAnswerDraftKey,
+  readLocalDraft,
+  saveLocalDraft,
+} from "../../lib/localDrafts.js";
 import styles from "./QuestionDetail.module.css";
 
 function AnswerCard({ answer, onVoteChange, children }) {
@@ -162,8 +168,40 @@ function QuestionDetail() {
   let navigate = useNavigate();
   let navigate1 = useNavigate();
   let location1 = useLocation();
+  let { user: currentUser, isAuthenticated } = useAuth();
+  let answerDraftKey = getAnswerDraftKey(currentUser?.id, questionHash);
   let contributeSectionRef = useRef(null);
   let shareMenuRef = useRef(null);
+  let [initialAnswerDraft] = useState(() => readLocalDraft(answerDraftKey));
+  let initialAnswerText =
+    typeof initialAnswerDraft.value?.text === "string"
+      ? initialAnswerDraft.value.text
+      : "";
+  let [answerDraft, setAnswerDraft] = useState(() => ({
+    key: answerDraftKey,
+    text: initialAnswerText,
+  }));
+  let [answerDraftSaveStatus, setAnswerDraftSaveStatus] = useState(() =>
+    initialAnswerDraft.error
+      ? "error"
+      : initialAnswerText.trim()
+        ? "saved"
+        : "idle",
+  );
+  if (answerDraft.key !== answerDraftKey) {
+    const restored = readLocalDraft(answerDraftKey);
+    const text =
+      typeof restored.value?.text === "string" ? restored.value.text : "";
+    setAnswerDraft({ key: answerDraftKey, text });
+    setAnswerDraftSaveStatus(
+      restored.error ? "error" : text.trim() ? "saved" : "idle",
+    );
+  }
+  let answerText =
+    answerDraft.key === answerDraftKey ? answerDraft.text : "";
+  let shouldPersistAnswerDraftRef = useRef(Boolean(initialAnswerText.trim()));
+  let answerDraftTimeoutRef = useRef(null);
+  let latestAnswerDraftRef = useRef(answerDraft);
   let [question, setQuestion] = useState(null);
   let [answers, setAnswers] = useState([]);
   let [answerSort, setAnswerSort] = useState("newest");
@@ -175,10 +213,47 @@ function QuestionDetail() {
   let [error, setError] = useState();
 
   //contribute an answer for a question
-  let [answerText, setAnswerText] = useState("");
   let [isPosting, setIsPosting] = useState(false);
   let [postError, setPostError] = useState("");
   let [postSuccess, setPostSuccess] = useState(false);
+
+  useEffect(() => {
+    latestAnswerDraftRef.current = answerDraft;
+
+    if (!answerText.trim()) {
+      shouldPersistAnswerDraftRef.current = false;
+      return;
+    }
+
+    shouldPersistAnswerDraftRef.current = true;
+    const timeoutId = window.setTimeout(() => {
+      const saveError = saveLocalDraft(answerDraftKey, { text: answerText });
+      setAnswerDraftSaveStatus(saveError ? "error" : "saved");
+      if (answerDraftTimeoutRef.current === timeoutId) {
+        answerDraftTimeoutRef.current = null;
+      }
+    }, 350);
+    answerDraftTimeoutRef.current = timeoutId;
+
+    return () => window.clearTimeout(timeoutId);
+  }, [answerDraft, answerDraftKey, answerText]);
+
+  useEffect(
+    () => () => {
+      if (answerDraftTimeoutRef.current) {
+        window.clearTimeout(answerDraftTimeoutRef.current);
+      }
+      const pendingDraft = latestAnswerDraftRef.current;
+      if (
+        shouldPersistAnswerDraftRef.current &&
+        pendingDraft.key === answerDraftKey &&
+        pendingDraft.text.trim()
+      ) {
+        saveLocalDraft(answerDraftKey, { text: pendingDraft.text });
+      }
+    },
+    [answerDraftKey],
+  );
 
   useEffect(() => {
     if (!postSuccess) return;
@@ -311,8 +386,6 @@ function QuestionDetail() {
     });
   }, [location.hash, answers, isLoading]);
 
-  let { user: currentUser, isAuthenticated } = useAuth();
-
   let isOwnQuestion =
     Number(question?.author?.id) === Number(currentUser?.id);
   let isAdmin = String(currentUser?.role || "").toLowerCase() === "admin";
@@ -363,6 +436,37 @@ function QuestionDetail() {
     }
   }
 
+  function handleAnswerTextChange(text) {
+    const updatedDraft = { key: answerDraftKey, text: text ?? "" };
+    latestAnswerDraftRef.current = updatedDraft;
+    if (updatedDraft.text.trim()) {
+      shouldPersistAnswerDraftRef.current = true;
+      setAnswerDraftSaveStatus("saving");
+    } else {
+      shouldPersistAnswerDraftRef.current = false;
+      if (answerDraftTimeoutRef.current) {
+        window.clearTimeout(answerDraftTimeoutRef.current);
+        answerDraftTimeoutRef.current = null;
+      }
+      const clearError = clearLocalDraft(answerDraftKey);
+      setAnswerDraftSaveStatus(clearError ? "error" : "idle");
+    }
+    setAnswerDraft(updatedDraft);
+  }
+
+  function clearAnswerDraft() {
+    shouldPersistAnswerDraftRef.current = false;
+    if (answerDraftTimeoutRef.current) {
+      window.clearTimeout(answerDraftTimeoutRef.current);
+      answerDraftTimeoutRef.current = null;
+    }
+    const clearError = clearLocalDraft(answerDraftKey);
+    const clearedDraft = { key: answerDraftKey, text: "" };
+    latestAnswerDraftRef.current = clearedDraft;
+    setAnswerDraft(clearedDraft);
+    setAnswerDraftSaveStatus(clearError ? "error" : "idle");
+  }
+
   // on click of the post button the answer will be posted as an answer
   async function handlePostAnswer() {
     setIsPosting(true);
@@ -371,7 +475,7 @@ function QuestionDetail() {
     try {
       const newAnswer = await postAnswer(question.id, answerText);
       setAnswers((prev) => [...prev, newAnswer]);
-      setAnswerText("");
+      clearAnswerDraft();
       setFitResult(null);
       setPostSuccess(true);
     } catch (err) {
@@ -536,8 +640,23 @@ function QuestionDetail() {
     }
   }
 
-  if (isLoading)
-    return <p className={`${styles.isloading}`}>Loading question details...</p>;
+  if (isLoading) {
+    return (
+      <div
+        className={styles.detailLoading}
+        role="status"
+        aria-label="Loading question details"
+        aria-busy="true"
+      >
+        <div className={styles.detailLoadingCard} aria-hidden="true">
+          <span className={`${styles.detailPlaceholder} ${styles.detailAvatar}`} />
+          <span className={`${styles.detailPlaceholder} ${styles.detailTitle}`} />
+          <span className={`${styles.detailPlaceholder} ${styles.detailLine}`} />
+          <span className={`${styles.detailPlaceholder} ${styles.detailLineShort}`} />
+        </div>
+      </div>
+    );
+  }
 
   if (error) {
     return (
@@ -930,12 +1049,9 @@ function QuestionDetail() {
           )}
           {answers.length === 0 ? (
             <div className={`${styles.noanswer}`}>
-              <MessageSquare size={25} />
-              <p>Be the first to help!</p>
-              <p>
-                This question is waiting for an expert like you. Share your
-                knowledge and earn reputation points.
-              </p>
+              <MessageSquare size={25} aria-hidden />
+              <h3>No answers yet</h3>
+              <p>Community replies will appear here when someone contributes.</p>
             </div>
           ) : (
             answers.map((givenanswers) => {
@@ -1082,7 +1198,7 @@ function QuestionDetail() {
             <MDEditor
               value={answerText}
               onChange={(val) => {
-                setAnswerText(val);
+                handleAnswerTextChange(val);
                 setFitResult(null);
               }}
               preview="edit"
@@ -1106,6 +1222,34 @@ function QuestionDetail() {
                   "Type your answer here... You can use Markdown to format your code!",
               }}
             />
+          </div>
+          <div className={styles.answerDraftTools}>
+            <p
+              className={`${styles.answerDraftStatus} ${
+                answerDraftSaveStatus === "error"
+                  ? styles.answerDraftStatusError
+                  : ""
+              }`}
+              role={answerDraftSaveStatus === "error" ? "alert" : "status"}
+              aria-live="polite"
+            >
+              {answerDraftSaveStatus === "saving"
+                ? "Saving answer draft on this device…"
+                : answerDraftSaveStatus === "saved"
+                  ? "Answer draft saved on this device."
+                  : answerDraftSaveStatus === "error"
+                    ? "Your answer draft could not be saved or restored. Copy your text somewhere safe."
+                    : "Answer drafts save automatically on this device."}
+            </p>
+            {answerText.trim() && (
+              <button
+                type="button"
+                className={styles.clearAnswerDraftButton}
+                onClick={clearAnswerDraft}
+              >
+                Clear draft
+              </button>
+            )}
           </div>
           {fitError && <p className={`${styles.postError}`}></p>}
           <div className={`${styles.fitCheck}`}>
