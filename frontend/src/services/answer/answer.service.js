@@ -56,10 +56,27 @@ async function voteOnAnswer(answerId, value) {
   }
 }
 
+
+// Accept an answer to a question
+async function acceptAnswer(answerId) {
+  try {
+    const response = await apiClient.post(
+      `/api/answers/${answerId}/accept`
+    );
+    return response.data.data;
+  } catch (error) {
+    const message =
+      error.response?.data?.message ||
+      "Failed to accept answer. Please try again.";
+    throw new Error(message);
+  }
+}
+
 export {
   assessAnswerFit,
   postAnswer,
   updateAnswer,
   deleteAnswer,
   voteOnAnswer,
+  acceptAnswer,
 };

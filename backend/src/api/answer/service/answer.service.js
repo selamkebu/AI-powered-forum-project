@@ -182,3 +182,72 @@ export const voteOnAnswerService = async ({ answerId, userId, value }) => {
       userVote,
   };
 };
+export const acceptAnswerService = async ({ answerId, userId }) => {
+  if (!Number.isSafeInteger(answerId) || answerId < 1) {
+    throw new BadRequestError("Invalid answer ID");
+  }
+
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [answerRows] = await connection.execute(
+      `SELECT answer_id, question_id
+       FROM answers
+       WHERE answer_id = ?`,
+      [answerId],
+    );
+
+    if (answerRows.length === 0) {
+      throw new NotFoundError("Answer not found");
+    }
+
+    const questionId = answerRows[0].question_id;
+
+    const [questionRows] = await connection.execute(
+      `SELECT question_id, user_id
+       FROM questions
+       WHERE question_id = ?
+       FOR UPDATE`,
+      [questionId],
+    );
+
+    if (questionRows.length === 0) {
+      throw new NotFoundError("Question not found");
+    }
+
+    if (Number(questionRows[0].user_id) !== Number(userId)) {
+      throw new ForbiddenError(
+        "Only the question owner can accept an answer",
+      );
+    }
+
+    await connection.execute(
+      `UPDATE answers
+       SET is_accepted = 0
+       WHERE question_id = ?`,
+      [questionId],
+    );
+
+    await connection.execute(
+      `UPDATE answers
+       SET is_accepted = 1
+       WHERE answer_id = ? AND question_id = ?`,
+      [answerId, questionId],
+    );
+
+    await connection.commit();
+
+    return {
+      answerId: Number(answerId),
+      questionId: Number(questionId),
+      isAccepted: true,
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};

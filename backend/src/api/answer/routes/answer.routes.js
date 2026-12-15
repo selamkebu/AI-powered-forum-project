@@ -2,6 +2,7 @@ import express from "express";
 import {
   createAnswerController,
   voteOnAnswerController,
+  acceptAnswerController,
 } from "../controller/answer.controller.js";
 import {
   createAnswerValidation,
@@ -46,6 +47,13 @@ router.post(
   authenticateUser,
   voteValidation,
   voteOnAnswerController,
+);
+
+// POST /api/answers/:answerId/accept
+router.post(
+  "/:answerId/accept",
+  authenticateUser,
+  acceptAnswerController,
 );
 
 export default router;
